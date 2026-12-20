@@ -258,18 +258,45 @@
                 osc.stop(audioCtx.currentTime + 0.05);
             }
 
-            function showToast(text) {
+            let activeToast = null;
+            let toastHideTimer = null;
+            let toastRemoveTimer = null;
+            let lastToastText = "";
+            let lastToastAt = 0;
+
+            function showToast(text, duration = 1800) {
                 const container = document.getElementById("toast-container");
-                if(!container) return;
-                const toast = document.createElement("div");
-                toast.className = "toast-item";
-                toast.textContent = text;
-                container.appendChild(toast);
-                setTimeout(() => toast.classList.add("show"), 10);
-                setTimeout(() => {
-                    toast.classList.remove("show");
-                    setTimeout(() => toast.remove(), 200);
-                }, 1800);
+                if (!container) return;
+
+                const now = Date.now();
+                if (text === lastToastText && now - lastToastAt < 300) return;
+                lastToastText = text;
+                lastToastAt = now;
+
+                clearTimeout(toastHideTimer);
+                clearTimeout(toastRemoveTimer);
+
+                if (!activeToast || !container.contains(activeToast)) {
+                    container.innerHTML = "";
+                    activeToast = document.createElement("div");
+                    activeToast.className = "toast-item";
+                    container.appendChild(activeToast);
+                }
+
+                activeToast.textContent = text;
+                activeToast.classList.add("show");
+
+                toastHideTimer = setTimeout(() => {
+                    if (!activeToast) return;
+                    activeToast.classList.remove("show");
+                    toastRemoveTimer = setTimeout(() => {
+                        if (activeToast) {
+                            activeToast.remove();
+                            activeToast = null;
+                            lastToastText = "";
+                        }
+                    }, 200);
+                }, duration);
             }
 
             function addRecentGame(gameName) {
