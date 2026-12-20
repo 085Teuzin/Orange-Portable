@@ -91,10 +91,7 @@
         <div id="md" role="dialog" aria-modal="true" aria-label="Detalhes do jogo" class="fixed inset-0 z-[60] bg-black/95 hidden items-center justify-center p-4">
             <div id="mdCard" class="bg-[#111] border border-[#ffA500] w-full max-w-md max-h-[75vh] p-6 rounded-3xl relative overflow-y-auto flex flex-col">
                 <button type="button" class="modal-close absolute right-4 top-4 z-10 w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Fechar">✕</button>
-                <div id="mdCoverContainer" class="w-full flex justify-center mb-4">
-                    <img id="mdCover" alt="Capa do Jogo" class="w-32 h-44 object-cover rounded-xl border border-zinc-800 shadow-lg bg-black/50">
-                </div>
-                <h2 id="mt" class="text-xl font-bold text-[#ffA500] mb-2"></h2>
+                <h2 id="mt" class="text-xl font-bold text-[#ffA500] mb-2 pr-10"></h2>
                 <div id="mdTagsContainer" class="flex flex-wrap gap-1.5 items-center mb-3"></div>
                 <p id="mds" class="text-zinc-400 text-xs leading-relaxed mb-4"></p>
                 <div class="flex items-center justify-between pt-3 border-t border-zinc-800 mt-auto">
@@ -102,7 +99,7 @@
                     <div class="flex gap-3 items-center">
                         <button id="mdShare" aria-label="Compartilhar jogo" class="text-2xl active:scale-90 transition-transform emoji-fix">🔗</button>
                         <button id="mdFav" aria-label="Favoritar" class="text-2xl active:scale-90 transition-transform emoji-fix"></button>
-                        <a id="mdl" href="#" target="_blank" rel="noopener noreferrer" class="text-3xl" aria-label="Abrir página oficial do PPSSPP">💾</a>
+                        <a id="mdl" href="#" target="_blank" rel="noopener noreferrer" class="text-3xl" aria-label="Baixar jogo">💾</a>
                     </div>
                 </div>
             </div>
@@ -330,10 +327,6 @@
                 const match = langStr.match(/([\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF])/);
                 if (match) return match[1];
                 return langStr.replace(/[🌐🌍🌎🌏]/g, "").trim() || "🇺🇸";
-            }
-
-            function getGameCoverUrl(gameName) {
-                return `https://raw.githubusercontent.com/libretro/libretro-thumbnails/master/Sony%20-%20PlayStation%20Portable/Named_Boxarts/${encodeURIComponent(gameName)}.png`;
             }
 
             function closeAllModals() { 
@@ -585,10 +578,9 @@
                     const safeName = escapeHtml(g.name || "Jogo sem nome");
                     const favIcon = fv.has(g.name) ? "❤️" : "🤍";
                     const cleanFlag = extractFlag(info.lang);
-                    const coverUrl = escapeHtml(getGameCoverUrl(g.name));
+                    const safeLink = escapeHtml(g.link || "#");
                     
                     card.innerHTML = `
-                        <img src="${coverUrl}" alt="" loading="lazy" decoding="async" class="w-12 h-16 object-cover rounded-lg border border-zinc-800 shrink-0 bg-black/50" onerror="this.style.visibility='hidden'">
                         <div class="overflow-hidden flex-grow pr-2">
                             <h3 class="text-zinc-100 font-medium truncate">${safeName}</h3>
                             <div class="flex gap-2 items-center mt-1">
@@ -599,15 +591,15 @@
                         </div>
                         <div class="flex gap-4 items-center shrink-0">
                             <button type="button" class="fav-btn text-xl active:scale-90 transition-transform emoji-fix" aria-label="Favoritar ${safeName}" aria-pressed="${fv.has(g.name)}">${favIcon}</button>
-                            <button type="button" class="dl-icon text-xl" aria-label="Ver detalhes de ${safeName}">ℹ️</button>
+                            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="dl-icon text-xl" aria-label="Baixar ${safeName}">💾</a>
                         </div>
                     `;
                     card.querySelector(".fav-btn").onclick = (e) => { e.stopPropagation(); toggleFav(g.name); };
-                    card.querySelector(".dl-icon").onclick = (e) => { e.stopPropagation(); playTapSound(); addRecentGame(g.name); showModal(g.name, "", g.size); };
+                    card.querySelector(".dl-icon").onclick = (e) => { e.stopPropagation(); playTapSound(); };
                     card.onclick = () => { 
                         playTapSound(); 
                         addRecentGame(g.name);
-                        showModal(g.name, "", g.size); 
+                        showModal(g.name, g.link, g.size); 
                     };
                     ct.appendChild(card);
                 });
@@ -632,29 +624,14 @@
             function showModal(n, l, sizeString) {
                 currentModalGame = n;
                 const info = (n === ppssppStaticData.name) ? ppssppStaticInfo : (window.gamesInfo?.[n] || { description: "Sem descrição disponível.", release: "-", compat: "Boa", playtime: "-", lang: "🇺🇸" });
-                
-                const mdCover = document.getElementById("mdCover");
-                const mdCoverContainer = document.getElementById("mdCoverContainer");
-                if (mdCover && mdCoverContainer) {
-                    if (n === ppssppStaticData.name) {
-                        mdCoverContainer.style.display = "none";
-                        mdCover.removeAttribute("src");
-                    } else {
-                        mdCoverContainer.style.display = "flex";
-                        mdCover.style.display = "block";
-                        mdCover.onerror = () => { mdCoverContainer.style.display = "none"; };
-                        mdCover.src = getGameCoverUrl(n);
-                    }
-                }
 
                 document.getElementById("mt").innerText = n; 
                 document.getElementById("mds").innerText = info.description || "...";
                 
                 const mdl = document.getElementById("mdl");
                 if(mdl) {
-                    const isPpsspp = n === ppssppStaticData.name;
-                    mdl.style.display = isPpsspp ? "block" : "none";
-                    mdl.href = isPpsspp ? ppssppStaticData.link : "#";
+                    mdl.style.display = "block";
+                    mdl.href = l || "#";
                     mdl.onclick = () => playTapSound();
                 }
 
@@ -736,7 +713,7 @@
                 const r = pool[Math.floor(Math.random() * pool.length)];
                 lastRandomName = r.name;
                 addRecentGame(r.name);
-                showModal(r.name, "", r.size);
+                showModal(r.name, r.link, r.size);
             };
 
             window.addEventListener("scroll", () => {
@@ -791,7 +768,7 @@
                                         action: () => {
                                             closeAllModals();
                                             addRecentGame(gameName);
-                                            showModal(gameName, "", gObj ? gObj.size : "");
+                                            showModal(gameName, gObj ? gObj.link : "", gObj ? gObj.size : "");
                                         }
                                     };
                                 }), false, {
@@ -856,7 +833,7 @@
                     const foundGame = gs.find(g => g.name === gameFromUrl);
                     if (foundGame) {
                         addRecentGame(foundGame.name);
-                        showModal(foundGame.name, "", foundGame.size);
+                        showModal(foundGame.name, foundGame.link, foundGame.size);
                     }
                 }
                 const loader = document.getElementById("loading-screen");
