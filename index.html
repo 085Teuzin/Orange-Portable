@@ -1,878 +1,1168 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="description" content="Orange Portable: catálogo de jogos de PSP com busca, categorias, favoritos, recentes e fichas técnicas para PPSSPP.">
-        <meta name="theme-color" content="#000000">
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍊</text></svg>">
-        <title>Orange Portable - Made By: @085_Teuzinnn</title>
-        <script src="https://cdn.tailwindcss.com"></script>
-        <style>
-            :root { --p:#ffA500; --c:#ffffff; }
-            .hide-scroll { -ms-overflow-style:none; scrollbar-width:none; }
-            .hide-scroll::-webkit-scrollbar { display:none; }
-            .cat-selected { background-color:var(--p)!important;color:var(--c)!important;border-color:var(--p)!important;font-weight:bold; }
-            .modal-open { overflow:hidden; }
-            .option-card:active { background-color:#ffA500; color:white; }
-            .btn-transition { transition: all 0.3s ease; }
-            #loading-screen { position: fixed; inset: 0; background: black; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-            .loader { width: 48px; height: 48px; border: 5px solid #111; border-bottom-color: #ffA500; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin: 20px 0; }
-            @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-            .emoji-fix { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Android Emoji", sans-serif; display: inline-block; }
-            #toast-container { position: fixed; bottom: calc(85px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: max-content; }
-            .toast-item { background: #18181b; border: 1px solid #27272a; color: white; padding: 10px 20px; border-radius: 9999px; font-size: 12px; font-weight: 600; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5); opacity: 0; transform: translateY(10px); transition: all 0.2s ease; display: flex; align-items: center; gap: 6px; }
-            .toast-item.show { opacity: 1; transform: translateY(0); }
-            #up { bottom: calc(1.5rem + env(safe-area-inset-bottom)); right: 1.5rem; }
-            button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid #ffA500; outline-offset: 2px; }
-            @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
-        </style>
-    </head>
-    <body class="bg-black text-white flex flex-col min-h-screen">
-        <div id="loading-screen">
-            <h1 class="text-4xl font-black text-[#ffA500] tracking-tighter italic">Orange Portable</h1>
-            <span id="load-box" class="loader"></span>
-            <p id="load-msg" class="text-zinc-500 tracking-widest text-sm">Carregando...</p>
-        </div>
-
-        <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
-
-        <div id="app-content" class="w-full flex flex-col p-4 md:p-8 text-center opacity-0 transition-opacity duration-500">
-            <header class="mb-6 relative flex flex-col items-center">
-                <button id="openStats" aria-label="Estatísticas" class="absolute left-0 top-1 bg-[#111] border border-zinc-800 w-10 h-10 rounded-xl text-lg flex items-center justify-center btn-transition hover:border-[#ffA500] active:scale-95">
-                    📊
-                </button>
-                <button id="audioToggle" aria-label="Mute / Unmute" class="absolute right-0 top-1 bg-[#111] border border-zinc-800 w-10 h-10 rounded-xl text-lg flex items-center justify-center btn-transition hover:border-[#ffA500] active:scale-95">
-                    🔊
-                </button>
-                <h1 id="main-title" class="text-4xl font-black text-[#ffA500] tracking-tighter italic">Orange Portable</h1>
-                <h2 id="sub-title" class="text-sm tracking-widest opacity-50 mt-1">Games CSO for PPSSPP</h2>
-                <span class="inline-block mt-2 px-2 py-0.5 bg-zinc-900 border border-zinc-800 text-[#ffA500] text-[11px] font-bold rounded-md uppercase tracking-widest">v2.7.1</span>
-            </header>
-
-            <section class="sticky top-0 z-40 bg-black/80 backdrop-blur-md pb-4 text-left flex gap-2">
-                <div class="relative flex-grow flex items-center">
-                    <input type="search" id="s" aria-label="Buscar jogo" autocomplete="off" placeholder="🔍 Buscar jogo..." class="w-full bg-[#111] border border-zinc-800 p-4 pr-12 rounded-xl outline-none text-lg focus:border-[#ffA500]">
-                    <button id="clearSearch" aria-label="Limpar busca" class="absolute right-4 text-zinc-500 hover:text-white text-xl hidden">✕</button>
-                </div>
-                <button id="openSort" aria-label="Filtros e ordenação" class="bg-[#111] border border-zinc-800 px-4 rounded-xl text-xl btn-transition hover:border-[#ffA500]">
-                    <span id="currentSortIcon">🔠</span>
-                </button>
-            </section>
-
-            <nav id="ts" class="flex gap-2 overflow-x-auto hide-scroll pb-4 mb-4"></nav>
-            <button id="btn-rnd" class="w-full bg-[#111] border border-[#ffA500] text-[#ffA500] py-4 rounded-xl font-bold mb-3 active:scale-95 active:bg-[#ffA500] active:text-black transition-all italic tracking-widest">🎲 ME SURPREENDA!</button>
-            <div id="ppsspp-card-container" class="mb-6"></div>
-            
-            <main id="ct" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 flex-grow text-left"></main>
-            <div id="empty-state" class="hidden my-12 text-center text-zinc-500">
-                <p class="text-4xl mb-2">🍊</p>
-                <p class="font-bold text-lg text-zinc-400">Não tem nada aqui</p>
-                <p class="text-xs mt-1">Ajuste a busca ou os filtros.</p>
-            </div>
-
-            <div id="pagination" class="flex justify-center gap-2 mt-6"></div>
-
-            <section class="mt-12 p-6 bg-zinc-950 border border-zinc-900 rounded-3xl">
-                <div class="grid grid-cols-2 gap-3">
-                    <button id="pix" class="bg-[#22c55e] hover:bg-green-600 py-4 rounded-2xl font-bold text-white text-[10px] sm:text-xs btn-transition">🍊 Orange Pix</button>
-                    <button id="openSOS" class="bg-[#22c55e] hover:bg-green-600 py-4 rounded-2xl font-bold text-white text-[10px] sm:text-xs btn-transition">🍊 Orange SOS</button>
-                </div>
-            </section>
-
-            <footer class="mt-10 mb-20 text-zinc-500 text-sm">
-                <p class="font-semibold italic">Made By: @085_Teuzinnn</p>
-                <p class="mt-2 opacity-70">© 2026 - All Rights Reserved</p>
-            </footer>
-
-            <button id="up" aria-label="Voltar ao topo" class="fixed right-6 w-12 h-12 rounded-full hidden z-50 text-xl items-center justify-center bg-zinc-900 border border-zinc-800 shadow-xl hover:border-[#ffA500]">☝️</button>
-        </div>
-
-        <div id="md" role="dialog" aria-modal="true" aria-label="Detalhes do jogo" class="fixed inset-0 z-[60] bg-black/95 hidden items-center justify-center p-4">
-            <div id="mdCard" class="bg-[#111] border border-[#ffA500] w-full max-w-md max-h-[75vh] p-6 rounded-3xl relative overflow-y-auto flex flex-col">
-                <button type="button" class="modal-close absolute right-4 top-4 z-10 w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Fechar">✕</button>
-                <h2 id="mt" class="text-xl font-bold text-[#ffA500] mb-2 pr-10"></h2>
-                <div id="mdTagsContainer" class="flex flex-wrap gap-1.5 items-center mb-3"></div>
-                <p id="mds" class="text-zinc-400 text-xs leading-relaxed mb-4"></p>
-                <div class="flex items-center justify-between pt-3 border-t border-zinc-800 mt-auto">
-                    <span id="mcp" class="text-[10px] font-black border px-2 py-0.5 rounded tracking-tighter"></span>
-                    <div class="flex gap-3 items-center">
-                        <button id="mdShare" aria-label="Compartilhar jogo" class="text-2xl active:scale-90 transition-transform emoji-fix">🔗</button>
-                        <button id="mdFav" aria-label="Favoritar" class="text-2xl active:scale-90 transition-transform emoji-fix"></button>
-                        <a id="mdl" href="#" target="_blank" rel="noopener noreferrer" class="text-3xl" aria-label="Baixar jogo">💾</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div id="modalPix" role="dialog" aria-modal="true" aria-label="Orange Pix" class="fixed inset-0 z-[70] bg-black/95 hidden items-center justify-center p-4">
-            <div id="pixCard" class="bg-[#111] border border-[#22c55e] w-full max-w-md p-6 rounded-3xl flex flex-col items-center text-center relative">
-                <button type="button" class="modal-close absolute right-4 top-4 z-10 w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Fechar">✕</button>
-                <h2 class="text-2xl font-bold text-[#22c55e] mb-4">🍊 Orange Pix</h2>
-                <img src="pix.jpg" alt="QR Code Pix" class="w-64 h-64 object-contain rounded-2xl border border-zinc-800 mb-6 bg-white p-2">
-                <button id="btnCopyPix" class="w-full bg-[#22c55e] hover:bg-green-600 text-white font-bold py-3.5 rounded-xl transition-all active:scale-95 text-sm uppercase tracking-wider">📋 Copiar Pix!</button>
-            </div>
-        </div>
-
-        <div id="modalGeneric" role="dialog" aria-modal="true" aria-label="Opções" class="fixed inset-0 z-[70] bg-black/95 hidden items-center justify-center p-4">
-            <div id="genericCard" class="bg-[#111] border border-zinc-800 w-full max-w-md max-h-[75vh] flex flex-col rounded-3xl relative overflow-hidden">
-                <div class="p-6 border-b border-zinc-800 flex justify-between items-center bg-[#111]">
-                    <h2 id="genericTitle" class="text-xl font-bold text-[#ffA500]"></h2>
-                    <div class="flex items-center gap-3">
-                        <button id="genericHeaderAction" class="hidden text-xl text-zinc-400 hover:text-white" aria-label="Ação no cabeçalho"></button>
-                        <button type="button" class="modal-close w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Fechar">✕</button>
-                    </div>
-                </div>
-                <div id="genericSearchContainer" class="p-4 border-b border-zinc-800 hidden">
-                    <input type="text" id="genericSearch" placeholder="Procurar..." class="w-full bg-zinc-900 border border-zinc-800 p-3 rounded-xl outline-none focus:border-[#ffA500]">
-                </div>
-                <div id="genericContent" class="overflow-y-auto scroll-smooth p-4 space-y-2"></div>
-            </div>
-        </div>
-
-        <div id="modalStats" role="dialog" aria-modal="true" aria-label="Dados gerais" class="fixed inset-0 z-[70] bg-black/95 hidden items-center justify-center p-4">
-            <div id="statsCard" class="bg-[#111] border border-[#ffA500] w-full max-w-md max-h-[75vh] flex flex-col rounded-3xl relative overflow-hidden">
-                <div class="p-6 border-b border-zinc-800 flex justify-between items-center bg-[#111]">
-                    <h2 class="text-xl font-bold text-[#ffA500] flex items-center gap-2">📊 Dados Gerais</h2>
-                    <button type="button" class="modal-close w-9 h-9 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Fechar">✕</button>
-                </div>
-                <div class="overflow-y-auto scroll-smooth p-6 space-y-5 text-left text-sm text-zinc-300">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl">
-                            <p class="text-zinc-500 text-xs uppercase font-bold">Total de Jogos</p>
-                            <p id="stat-total-games" class="text-2xl font-black text-[#ffA500] mt-1">0</p>
-                        </div>
-                        <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl">
-                            <p class="text-zinc-500 text-xs uppercase font-bold">Tamanho Total</p>
-                            <p id="stat-total-size" class="text-2xl font-black text-[#ffA500] mt-1">0 GB</p>
-                        </div>
-                    </div>
-                    <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl space-y-2">
-                        <p class="text-zinc-500 text-xs uppercase font-bold mb-1">Resumo do Catálogo</p>
-                        <p>⚡ Média por jogo: <span id="stat-avg-size" class="text-white font-bold">0 MB</span></p>
-                        <p>🇧🇷 Traduzidos: <span id="stat-ptbr-count" class="text-white font-bold">0</span></p>
-                        <p>❤️ Seus Favoritos: <span id="stat-fav-count" class="text-white font-bold">0</span></p>
-                    </div>
-                    <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl space-y-2">
-                        <p class="text-zinc-500 text-xs uppercase font-bold mb-1">Tamanhos Limite</p>
-                        <div class="flex flex-col gap-1">
-                            <p class="text-zinc-400 text-xs">📈 Maior:</p>
-                            <span id="stat-max-game" class="text-white font-medium text-xs bg-black/40 p-2 border border-zinc-800 rounded-xl break-words">...</span>
-                        </div>
-                        <div class="flex flex-col gap-1 mt-2">
-                            <p class="text-zinc-400 text-xs">📉 Menor:</p>
-                            <span id="stat-min-game" class="text-white font-medium text-xs bg-black/40 p-2 border border-zinc-800 rounded-xl break-words">...</span>
-                        </div>
-                    </div>
-                    <div class="bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl">
-                        <p class="text-zinc-500 text-xs uppercase font-bold mb-3">Jogos por Categoria</p>
-                        <div id="stat-categories-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script src="database.js"></script>
-        <script src="infobase.js"></script>
-        <script>
-            const instaUrl = "https://www.instagram.com/085_teuzinnn?igsh=ZGJqaHBoMHliZGNw";
-            const pixKey = "00020126580014br.gov.bcb.pix01361cb3b52c-7693-4e44-a5c3-abd2d1fb90b45204000053039865802BR5925MATEUS VINICIUS DO NASCIM6009Sao Paulo62290525REC6AD2B29E60B1C8811552146304FBEE";
-            const ppssppStaticData = { name: "PPSSPP", size: "20-80 MB", link: "https://www.ppsspp.org/download/" };
-            const ppssppStaticInfo = { description: "O melhor emulador de PSP para todas as plataformas.", release: "01/11/2012", compat: "Perfeito", playtime: "♾️", lang: "🌎" };
-            
-            const gs = (window.gamesData || []).filter(g => g && g.name);
-            function storageGet(key, legacyKey) {
-                try {
-                    const value = localStorage.getItem(key);
-                    if (value !== null) return value;
-                    return legacyKey ? localStorage.getItem(legacyKey) : null;
-                } catch(e) { return null; }
-            }
-            function storageSet(key, value) {
-                try { localStorage.setItem(key, value); return true; } catch(e) { return false; }
-            }
-            function storageRemove(key, legacyKey) {
-                try { localStorage.removeItem(key); if (legacyKey) localStorage.removeItem(legacyKey); } catch(e) {}
-            }
-            function escapeHtml(value) {
-                return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
-            }
-            function normalizeText(value) {
-                return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-            }
-            async function copyText(text) {
-                if (window.AndroidJS?.copiarPix) {
-                    try { window.AndroidJS.copiarPix(text); return true; } catch(e) {}
-                }
-                if (navigator.clipboard?.writeText) {
-                    try { await navigator.clipboard.writeText(text); return true; } catch(e) {}
-                }
-                const field = document.createElement("textarea");
-                field.value = text;
-                field.setAttribute("readonly", "");
-                field.style.position = "fixed";
-                field.style.opacity = "0";
-                document.body.appendChild(field);
-                field.select();
-                let copied = false;
-                try { copied = document.execCommand("copy"); } catch(e) {}
-                field.remove();
-                return copied;
-            }
-            let fv = new Set();
-            try { const s = JSON.parse(storageGet("orangePortable:fav", "fav")); if(Array.isArray(s)) fv = new Set(s.filter(name => gs.some(g => g.name === name))); } catch(e){}
-            let recentGames = [];
-            try { const r = JSON.parse(storageGet("orangePortable:recent", "recent")); if(Array.isArray(r)) recentGames = r.filter(name => gs.some(g => g.name === name)); } catch(e){}
-            
-            let at="Todos", currentPage=1, perPage=20, ord="az", debounceTimer, currentModalGame = "", loadedSuccessfully = false;
-            let isTranslatedOnly = false;
-            let isMuted = storageGet("orangePortable:appMuted", "appMuted") === "true";
-
-            const bgAudio = new Audio('music.m4a');
-            bgAudio.loop = true;
-            bgAudio.volume = 0.05;
-            bgAudio.preload = 'none';
-
-            const audioToggleBtn = document.getElementById("audioToggle");
-            if (audioToggleBtn) {
-                audioToggleBtn.innerText = isMuted ? "🔇" : "🔊";
-            }
-
-            let audioCtx = null;
-            function playTapSound() {
-                if (isMuted) return;
-                try {
-                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    if (audioCtx.state === 'suspended') audioCtx.resume();
-                } catch(e) { return; }
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.05);
-                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.05);
-            }
-
-            let activeToast = null;
-            let toastHideTimer = null;
-            let toastRemoveTimer = null;
-            let lastToastText = "";
-            let lastToastAt = 0;
-
-            function showToast(text, duration = 1800) {
-                const container = document.getElementById("toast-container");
-                if (!container) return;
-
-                const now = Date.now();
-                if (text === lastToastText && now - lastToastAt < 300) return;
-                lastToastText = text;
-                lastToastAt = now;
-
-                clearTimeout(toastHideTimer);
-                clearTimeout(toastRemoveTimer);
-
-                if (!activeToast || !container.contains(activeToast)) {
-                    container.innerHTML = "";
-                    activeToast = document.createElement("div");
-                    activeToast.className = "toast-item";
-                    container.appendChild(activeToast);
-                }
-
-                activeToast.textContent = text;
-                activeToast.classList.add("show");
-
-                toastHideTimer = setTimeout(() => {
-                    if (!activeToast) return;
-                    activeToast.classList.remove("show");
-                    toastRemoveTimer = setTimeout(() => {
-                        if (activeToast) {
-                            activeToast.remove();
-                            activeToast = null;
-                            lastToastText = "";
-                        }
-                    }, 200);
-                }, duration);
-            }
-
-            function addRecentGame(gameName) {
-                if (!gameName || gameName === ppssppStaticData.name) return;
-                recentGames = recentGames.filter(n => n !== gameName);
-                recentGames.unshift(gameName);
-                if (recentGames.length > 5) recentGames.pop();
-                storageSet("orangePortable:recent", JSON.stringify(recentGames));
-                initCategories();
-            }
-
-            function tryPlayAudio() {
-                if (!isMuted && bgAudio.paused) {
-                    bgAudio.play().catch(() => {});
-                }
-            }
-            window.addEventListener('click', tryPlayAudio, { once: true });
-            window.addEventListener('touchstart', tryPlayAudio, { once: true });
-
-            audioToggleBtn.onclick = (e) => {
-                e.stopPropagation();
-                isMuted = !isMuted;
-                storageSet("orangePortable:appMuted", isMuted ? "true" : "false");
-                playTapSound();
-                if (isMuted) {
-                    bgAudio.pause();
-                    audioToggleBtn.innerText = "🔇";
-                } else {
-                    bgAudio.play().catch(() => {});
-                    audioToggleBtn.innerText = "🔊";
-                }
-            };
-
-            function pz(s) { 
-                if(!s || typeof s !== "string") return 0; 
-                const n = parseFloat(s.replace(",", ".")); 
-                if (isNaN(n)) return 0;
-                return s.toUpperCase().includes("GB") ? n * 1024 : n; 
-            }
-
-            function formatDate(dateStr) {
-                if (!dateStr || dateStr === "-") return "-";
-                const clean = dateStr.trim();
-                const parts = clean.split(/[\/\-\.]/);
-                if (parts.length === 3) {
-                    let y = parts[2];
-                    if (y.length === 4) y = y.slice(2);
-                    return `${parts[0]}/${parts[1]}/${y}`;
-                }
-                return clean;
-            }
-
-            function extractFlag(langStr) {
-                if (!langStr) return "🇺🇸";
-                const match = langStr.match(/([\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF])/);
-                if (match) return match[1];
-                return langStr.replace(/[🌐🌍🌎🌏]/g, "").trim() || "🇺🇸";
-            }
-
-            function closeAllModals() { 
-                ["md", "modalGeneric", "modalStats", "modalPix"].forEach(id => {
-                    const el = document.getElementById(id);
-                    if(el) el.style.display = "none";
-                });
-                document.body.classList.remove("modal-open");
-                currentModalGame = "";
-            }
-
-            ["md", "modalGeneric", "modalStats", "modalPix"].forEach(id => {
-                const modal = document.getElementById(id);
-                if(modal) {
-                    modal.onclick = (e) => {
-                        if (e.target === modal) {
-                            playTapSound();
-                            closeAllModals();
-                        }
-                    };
-                }
-            });
-
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeAllModals();
-            });
-            document.querySelectorAll(".modal-close").forEach(button => {
-                button.onclick = () => { playTapSound(); closeAllModals(); };
-            });
-
-            function openGeneric(title, items, showSearch = false, headerActionConfig = null) {
-                playTapSound();
-                const gt = document.getElementById("genericTitle");
-                const gc = document.getElementById("genericContent");
-                const gsCont = document.getElementById("genericSearchContainer");
-                const gsInput = document.getElementById("genericSearch");
-                const gHeaderAction = document.getElementById("genericHeaderAction");
-                if(!gt || !gc) return;
-                gt.innerText = title;
-                gsCont.style.display = showSearch ? "block" : "none";
-                
-                if (headerActionConfig) {
-                    gHeaderAction.style.display = "block";
-                    gHeaderAction.innerText = headerActionConfig.icon;
-                    gHeaderAction.onclick = headerActionConfig.action;
-                } else {
-                    gHeaderAction.style.display = "none";
-                }
-
-                const renderItems = (filtered) => {
-                    gc.innerHTML = "";
-                    filtered.forEach(item => {
-                        const b = document.createElement("button");
-                        b.className = `w-full text-left p-4 rounded-2xl border text-sm font-medium option-card transition-colors ${item.selected ? "bg-[#ffA500] text-black font-bold border-[#ffA500]" : "bg-zinc-900 border-zinc-800 text-white"}`;
-                        b.innerText = item.label;
-                        b.onclick = () => { playTapSound(); item.action(); };
-                        gc.appendChild(b);
-                    });
-                };
-
-                if(showSearch) {
-                    gsInput.value = "";
-                    gsInput.oninput = (e) => {
-                        const val = e.target.value.toLowerCase();
-                        renderItems(items.filter(i => i.label.toLowerCase().includes(val)));
-                    };
-                }
-                renderItems(items);
-                document.getElementById("modalGeneric").style.display = "flex";
-                document.body.classList.add("modal-open");
-            }
-
-            document.getElementById("openSort").onclick = () => {
-                playTapSound();
-                const combinedItems = [
-                    { label: "🔠 A-Z", action: () => setSort("az", "🔠") },
-                    { label: "🔡 Z-A", action: () => setSort("za", "🔡") },
-                    {
-                        label: "🇧🇷 Traduzidos",
-                        selected: isTranslatedOnly,
-                        action: () => {
-                            isTranslatedOnly = !isTranslatedOnly;
-                            currentPage = 1;
-                            initCategories();
-                            render();
-                            closeAllModals();
-                        }
-                    },
-                    { label: "📉 Menor Tamanho", action: () => setSort("sizeAsc", "📉") },
-                    { label: "📈 Maior Tamanho", action: () => setSort("sizeDesc", "📈") }
-                ];
-                openGeneric("Filtros e Ordenação", combinedItems);
-            };
-
-            function setSort(type, icon) {
-                ord = type;
-                document.getElementById("currentSortIcon").innerText = icon;
-                currentPage = 1;
-                render();
-                closeAllModals();
-            }
-
-            document.getElementById("openSOS").onclick = () => {
-                playTapSound();
-                window.open(instaUrl, "_blank", "noopener,noreferrer");
-            };
-
-            document.getElementById("pix").onclick = function() {
-                playTapSound();
-                document.getElementById("modalPix").style.display = "flex";
-                document.body.classList.add("modal-open");
-            };
-
-            document.getElementById("btnCopyPix").onclick = async function() {
-                playTapSound();
-                const btn = this;
-                const originalText = "📋 Copiar Pix!";
-                const copied = await copyText(pixKey);
-                btn.innerText = copied ? "📝 Pix Copiado!" : "⚠️ Não foi possível copiar";
-                btn.classList.remove("bg-[#22c55e]");
-                btn.classList.add("bg-green-700");
-                showToast(copied ? "Pix copiado 📋" : "Falha ao copiar o Pix");
-                setTimeout(() => {
-                    btn.innerText = originalText;
-                    btn.classList.remove("bg-green-700");
-                    btn.classList.add("bg-[#22c55e]");
-                }, 1800);
-            };
-
-            document.getElementById("openStats").onclick = function() {
-                playTapSound();
-                if(!gs.length) return;
-                let totalMB = 0;
-                let maxGame = { name: "", size: 0, str: "" };
-                let minGame = { name: "", size: Infinity, str: "" };
-                let ptBrCount = 0;
-                const catCounts = {};
-                gs.forEach(g => {
-                    const sizeInMB = pz(g.size);
-                    totalMB += sizeInMB;
-                    if (sizeInMB > maxGame.size) maxGame = { name: g.name, size: sizeInMB, str: g.size };
-                    if (sizeInMB < minGame.size && sizeInMB > 0) minGame = { name: g.name, size: sizeInMB, str: g.size };
-                    if (g.category) catCounts[g.category] = (catCounts[g.category] || 0) + 1;
-                    
-                    const info = window.gamesInfo && window.gamesInfo[g.name];
-                    if (info && info.lang && info.lang.includes("🇧🇷")) ptBrCount++;
-                });
-                
-                document.getElementById("stat-total-games").innerText = gs.length;
-                document.getElementById("stat-total-size").innerText = (totalMB / 1024).toFixed(2) + " GB";
-                document.getElementById("stat-avg-size").innerText = (totalMB / gs.length).toFixed(1) + " MB";
-                document.getElementById("stat-ptbr-count").innerText = ptBrCount;
-                document.getElementById("stat-fav-count").innerText = [...fv].filter(name => gs.some(g => g.name === name)).length;
-                document.getElementById("stat-max-game").innerText = `${maxGame.name} (${maxGame.str})`;
-                document.getElementById("stat-min-game").innerText = `${minGame.name} (${minGame.str})`;
-                
-                const catListContainer = document.getElementById("stat-categories-list");
-                catListContainer.innerHTML = "";
-                Object.keys(catCounts).sort().forEach(cat => {
-                    const row = document.createElement("div");
-                    row.className = "flex justify-between border-b border-zinc-800/50 pb-1 text-xs";
-                    const catName = document.createElement("span");
-                    catName.className = "text-zinc-400";
-                    catName.textContent = cat;
-                    const catCount = document.createElement("span");
-                    catCount.className = "font-bold text-[#ffA500]";
-                    catCount.textContent = catCounts[cat];
-                    row.append(catName, catCount);
-                    catListContainer.appendChild(row);
-                });
-                document.getElementById("modalStats").style.display = "flex";
-                document.body.classList.add("modal-open");
-            };
-
-            function toggleFav(n) { 
-                playTapSound();
-                if(fv.has(n)) {
-                    fv.delete(n);
-                    showToast("Removido 💔");
-                } else {
-                    fv.add(n);
-                    showToast("Favorito ❤️");
-                }
-                storageSet("orangePortable:fav", JSON.stringify([...fv])); 
-                if(currentModalGame === n) { 
-                    const fBtn = document.getElementById("mdFav");
-                    if(fBtn) fBtn.innerText = fv.has(n) ? "❤️" : "🤍"; 
-                }
-                if (window.location.search.includes('game=')) {
-                    window.history.replaceState({}, document.title, window.location.pathname);
-                }
-                initCategories(); 
-                render(); 
-            }
-
-            function getFiltered() {
-                const q = normalizeText(document.getElementById("s").value);
-                let res = gs.filter(g => {
-                    const matchesQuery = g.name && normalizeText(g.name).includes(q);
-                    if (!matchesQuery) return false;
-
-                    if (isTranslatedOnly) {
-                        const info = window.gamesInfo && window.gamesInfo[g.name];
-                        if (!info || !info.lang || !info.lang.includes("🇧🇷")) return false;
-                    }
-
-                    if (at === "Todos") return true;
-                    if (at === "❤️ Favoritos") return fv.has(g.name);
-                    return g.category === at;
-                });
-                const mapped = res.map(g => ({ game: g, computedSize: pz(g.size) }));
-                const pages = Math.ceil(mapped.length / perPage) || 1;
-                if(currentPage > pages) currentPage = 1;
-                mapped.sort((a,b)=>{
-                    if(ord==="az") return a.game.name.localeCompare(b.game.name, "pt-BR", { numeric: true });
-                    if(ord==="za") return b.game.name.localeCompare(a.game.name, "pt-BR", { numeric: true });
-                    return ord==="sizeAsc" ? a.computedSize - b.computedSize : b.computedSize - a.computedSize;
-                });
-                return mapped.map(item => item.game);
-            }
-
-            function render() {
-                const container = document.getElementById("ppsspp-card-container");
-                if(container) container.innerHTML = at === "Todos" ? `<button id="dl-ppsspp" class="w-full py-4 bg-[#111] border border-[#22c55e] hover:bg-green-950/30 text-[#22c55e] rounded-xl font-bold italic tracking-widest flex items-center justify-center gap-2 transition-all">🎮 EMULADOR PPSSPP</button>` : "";
-                
-                const dlBtn = document.getElementById("dl-ppsspp");
-                if(dlBtn) dlBtn.onclick = () => { playTapSound(); showModal(ppssppStaticData.name, ppssppStaticData.link, ppssppStaticData.size); };
-                
-                const data = getFiltered();
-                const emptyState = document.getElementById("empty-state");
-                const ct = document.getElementById("ct"); 
-                
-                if (!ct) return;
-                ct.innerHTML = "";
-
-                if (data.length === 0) {
-                    if (emptyState) emptyState.classList.remove("hidden");
-                } else {
-                    if (emptyState) emptyState.classList.add("hidden");
-                }
-
-                const start = (currentPage - 1) * perPage;
-                const pageData = data.slice(start, start + perPage);
-
-                pageData.forEach(g => {
-                    const info = (window.gamesInfo && window.gamesInfo[g.name]) || { description: "Sem descrição disponível.", compat: "Boa", lang: "🇺🇸" };
-                    const card = document.createElement("div");
-                    card.className = "bg-zinc-900/50 border border-zinc-800 p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:border-[#ffA500] transition-all";
-                    const safeName = escapeHtml(g.name || "Jogo sem nome");
-                    const favIcon = fv.has(g.name) ? "❤️" : "🤍";
-                    const cleanFlag = extractFlag(info.lang);
-                    const safeLink = escapeHtml(g.link || "#");
-                    
-                    card.innerHTML = `
-                        <div class="overflow-hidden flex-grow pr-2">
-                            <h3 class="text-zinc-100 font-medium truncate">${safeName}</h3>
-                            <div class="flex gap-2 items-center mt-1">
-                                <span class="text-[11px] bg-black text-emerald-400 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">${escapeHtml(g.size || "0MB")}</span>
-                                <span class="text-[11px] bg-purple-900/30 text-purple-300 px-1.5 py-0.5 rounded border border-purple-800/50 font-bold uppercase tracking-wider">cso</span>
-                                <span class="text-[11px] bg-black text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">${escapeHtml(cleanFlag)}</span>
-                            </div>
-                        </div>
-                        <div class="flex gap-4 items-center shrink-0">
-                            <button type="button" class="fav-btn text-xl active:scale-90 transition-transform emoji-fix" aria-label="Favoritar ${safeName}" aria-pressed="${fv.has(g.name)}">${favIcon}</button>
-                            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="dl-icon text-xl" aria-label="Baixar ${safeName}">💾</a>
-                        </div>
-                    `;
-                    card.querySelector(".fav-btn").onclick = (e) => { e.stopPropagation(); toggleFav(g.name); };
-                    card.querySelector(".dl-icon").onclick = (e) => { e.stopPropagation(); playTapSound(); };
-                    card.onclick = () => { 
-                        playTapSound(); 
-                        addRecentGame(g.name);
-                        showModal(g.name, g.link, g.size); 
-                    };
-                    ct.appendChild(card);
-                });
-                renderPagination(data.length);
-            }
-
-            function renderPagination(total) {
-                const p = document.getElementById("pagination"); 
-                if(!p) return;
-                p.innerHTML = "";
-                const pages = Math.ceil(total / perPage); 
-                if(pages <= 1) return;
-                for(let i = 1; i <= pages; i++){
-                    const b = document.createElement("button"); 
-                    b.innerText = i;
-                    b.className = `px-3 py-1 rounded font-bold transition-all ${i === currentPage ? "bg-[#ffA500] text-black font-extrabold" : "bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white"}`;
-                    b.onclick = () => { playTapSound(); currentPage = i; render(); window.scrollTo({top: 0, behavior: "smooth"}); };
-                    p.appendChild(b);
-                }
-            }
-
-            function showModal(n, l, sizeString) {
-                currentModalGame = n;
-                const info = (n === ppssppStaticData.name) ? ppssppStaticInfo : (window.gamesInfo?.[n] || { description: "Sem descrição disponível.", release: "-", compat: "Boa", playtime: "-", lang: "🇺🇸" });
-
-                document.getElementById("mt").innerText = n; 
-                document.getElementById("mds").innerText = info.description || "...";
-                
-                const mdl = document.getElementById("mdl");
-                if(mdl) {
-                    mdl.style.display = "block";
-                    mdl.href = l || "#";
-                    mdl.onclick = () => playTapSound();
-                }
-
-                const mdShare = document.getElementById("mdShare");
-                if(mdShare) {
-                    mdShare.onclick = async () => {
-                        playTapSound();
-                        const shareUrl = `${window.location.origin}${window.location.pathname}?game=${encodeURIComponent(n)}`;
-                        if (navigator.share) {
-                            try { await navigator.share({ title: n, text: n, url: shareUrl }); return; } catch(e) {
-                                if (e && e.name === "AbortError") return;
-                            }
-                        }
-                        const copied = await copyText(shareUrl);
-                        showToast(copied ? "Link copiado 🔗" : "Falha ao copiar o link");
-                    };
-                }
-                
-                const mdTagsContainer = document.getElementById("mdTagsContainer");
-                if(mdTagsContainer) {
-                    const currentSize = sizeString || (n === ppssppStaticData.name ? ppssppStaticData.size : "0MB");
-                    const formattedRel = formatDate(info.release);
-                    const cleanFlag = extractFlag(info.lang);
-                    const playtimeVal = info.playtime || "-";
-                    
-                    let tagsHtml = `<span class="text-[11px] bg-black text-emerald-400 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">${escapeHtml(currentSize)}</span>`;
-                    if (n !== ppssppStaticData.name && gs.some(g => g.name === n)) {
-                        tagsHtml += `<span class="text-[11px] bg-purple-900/30 text-purple-300 px-1.5 py-0.5 rounded border border-purple-800/50 font-bold uppercase tracking-wider">cso</span>`;
-                    }
-                    tagsHtml += `
-                        <span class="text-[11px] bg-black text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">⏳ ${escapeHtml(playtimeVal)}</span>
-                        <span class="text-[11px] bg-black text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">📅 ${escapeHtml(formattedRel)}</span>
-                        <span class="text-[11px] bg-black text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-800 font-bold">${escapeHtml(cleanFlag)}</span>
-                    `;
-                    mdTagsContainer.innerHTML = tagsHtml;
-                }
-
-                const mdFav = document.getElementById("mdFav");
-                if(mdFav) {
-                    mdFav.style.display = n === ppssppStaticData.name ? "none" : "block"; 
-                    mdFav.innerText = fv.has(n) ? "❤️" : "🤍"; 
-                    mdFav.onclick = () => toggleFav(n);
-                }
-
-                const mcp = document.getElementById("mcp");
-                if(mcp) {
-                    mcp.innerText = info.compat || "Boa"; 
-                    mcp.style.color = info.compat === "Perfeito" ? "#22c55e" : "#ffA500";
-                    mcp.style.borderColor = info.compat === "Perfeito" ? "#22c55e" : "#ffA500";
-                }
-                document.getElementById("md").style.display = "flex"; 
-                document.body.classList.add("modal-open");
-            }
-
-            const searchInput = document.getElementById("s");
-            const clearSearchBtn = document.getElementById("clearSearch");
-
-            searchInput.oninput = () => { 
-                clearSearchBtn.style.display = searchInput.value.length > 0 ? "block" : "none";
-                clearTimeout(debounceTimer); 
-                debounceTimer = setTimeout(() => { currentPage = 1; render(); }, 300); 
-            };
-
-            clearSearchBtn.onclick = () => {
-                playTapSound();
-                searchInput.value = "";
-                clearSearchBtn.style.display = "none";
-                currentPage = 1;
-                render();
-                searchInput.focus();
-            };
-
-            let lastRandomName = "";
-            document.getElementById("btn-rnd").onclick = () => {
-                playTapSound();
-                const f = getFiltered();
-                if (!f.length) { showToast("Nenhum jogo neste filtro 🍊"); return; }
-                const pool = f.length > 1 ? f.filter(g => g.name !== lastRandomName) : f;
-                const r = pool[Math.floor(Math.random() * pool.length)];
-                lastRandomName = r.name;
-                addRecentGame(r.name);
-                showModal(r.name, r.link, r.size);
-            };
-
-            window.addEventListener("scroll", () => {
-                const up = document.getElementById("up");
-                if(up) up.style.display = window.scrollY > 300 ? "flex" : "none";
-            });
-
-            document.getElementById("up").onclick = () => {
-                playTapSound();
-                window.scrollTo({top: 0, behavior: "smooth"});
-            };
-
-            function initCategories() {
-                const t = document.getElementById("ts"); 
-                if(!t) return;
-                const cats = ["🗡️ Ação / Aventura", "🏎️ Corrida", "🏆 Esportes", "🥊 Luta", "🌍 Mundo Aberto / Sandbox", "🎮 Plataforma / Puzzle / Família", "🧙‍♂️ RPG / Ação", "🌾 Simulação / Vida", "🔫 Tiro (TPS/FPS)"];
-                
-                const filteredGs = isTranslatedOnly 
-                    ? gs.filter(g => window.gamesInfo?.[g.name]?.lang?.includes("🇧🇷"))
-                    : gs;
-
-                const counts = {}; 
-                filteredGs.forEach(g => { if(g.category) counts[g.category] = (counts[g.category] || 0) + 1; });
-                
-                let list = [{n: "Todos", c: filteredGs.length}]; 
-                
-                const favCount = [...fv].filter(name => gs.some(g => g.name === name) && (!isTranslatedOnly || window.gamesInfo?.[name]?.lang?.includes("🇧🇷"))).length;
-                if(favCount > 0) list.push({n: "❤️ Favoritos", c: favCount});
-
-                const validRecent = recentGames.filter(name => gs.some(g => g.name === name) && (!isTranslatedOnly || window.gamesInfo?.[name]?.lang?.includes("🇧🇷")));
-                if(validRecent.length > 0) list.push({n: "⏰", c: validRecent.length});
-
-                cats.forEach(c => { if(counts[c]) list.push({n: c, c: counts[c]}); });
-
-                t.innerHTML = "";
-                list.forEach(item => {
-                    const e = document.createElement("button");
-                    e.type = "button";
-                    const isSelected = item.n === at;
-                    e.setAttribute("aria-pressed", String(isSelected));
-                    e.className = `px-5 py-2 rounded-full text-xs whitespace-nowrap cursor-pointer border transition-all ${isSelected ? "cat-selected" : "bg-zinc-900 text-zinc-500 border-zinc-800"}`;
-                    e.innerHTML = item.n === "⏰" ? `⏰ Recentes <span class="ml-1 italic font-bold">(${item.c})</span>` : `${escapeHtml(item.n)} <span class="ml-1 italic font-bold">(${item.c})</span>`;
-                    e.onclick = () => { 
-                        playTapSound(); 
-                        if (item.n === "⏰") {
-                            const validR = recentGames.filter(name => gs.some(g => g.name === name) && (!isTranslatedOnly || window.gamesInfo?.[name]?.lang?.includes("🇧🇷")));
-                            if (validR.length > 0) {
-                                openGeneric("⏰ Recentes", validR.map(gameName => {
-                                    const gObj = gs.find(x => x.name === gameName);
-                                    return {
-                                        label: gameName,
-                                        action: () => {
-                                            closeAllModals();
-                                            addRecentGame(gameName);
-                                            showModal(gameName, gObj ? gObj.link : "", gObj ? gObj.size : "");
-                                        }
-                                    };
-                                }), false, {
-                                    icon: "🗑️",
-                                    action: () => {
-                                        playTapSound();
-                                        recentGames = [];
-                                        storageRemove("orangePortable:recent", "recent");
-                                        closeAllModals();
-                                        initCategories();
-                                        render();
-                                    }
-                                });
-                            }
-                            return;
-                        }
-                        at = item.n; 
-                        currentPage = 1; 
-                        initCategories(); 
-                        render(); 
-                    };
-                    t.appendChild(e);
-                });
-            }
-
-            const tsElement = document.getElementById("ts");
-            if (tsElement) {
-                tsElement.addEventListener("wheel", (e) => {
-                    if (e.deltaY !== 0) {
-                        e.preventDefault();
-                        tsElement.scrollLeft += e.deltaY;
-                    }
-                }, { passive: false });
-            }
-
-            let appStarted = false;
-            const loadingTimeout = setTimeout(() => {
-                if (loadedSuccessfully) return;
-                const loader = document.getElementById("loading-screen");
-                const content = document.getElementById("app-content");
-                if (content) content.classList.remove("opacity-0");
-                if (!loader) return;
-                loader.innerHTML = `
-                    <h2 class="text-2xl font-black text-red-500 tracking-tighter italic">Erro de Conexão</h2>
-                    <p class="text-zinc-400 text-sm mt-4 px-8">Falha ao carregar o catálogo.</p>
-                    <button type="button" id="reloadApp" class="mt-6 bg-[#ffA500] text-black px-8 py-3 rounded-full font-bold uppercase tracking-widest text-xs">Recarregar</button>
-                    <a href="${instaUrl}" target="_blank" rel="noopener noreferrer" class="mt-4 text-zinc-500 font-bold uppercase tracking-widest text-[11px] hover:text-[#ffA500] transition-colors">Suporte</a>
-                `;
-                const reloadButton = document.getElementById("reloadApp");
-                if (reloadButton) reloadButton.onclick = () => window.location.reload();
-            }, 5000);
-            function startApp() {
-                if (appStarted) return;
-                appStarted = true;
-                initCategories();
-                render();
-                const urlParams = new URLSearchParams(window.location.search);
-                const gameFromUrl = urlParams.get('game');
-                if (gameFromUrl === ppssppStaticData.name) {
-                    showModal(ppssppStaticData.name, ppssppStaticData.link, ppssppStaticData.size);
-                } else if (gameFromUrl) {
-                    const foundGame = gs.find(g => g.name === gameFromUrl);
-                    if (foundGame) {
-                        addRecentGame(foundGame.name);
-                        showModal(foundGame.name, foundGame.link, foundGame.size);
-                    }
-                }
-                const loader = document.getElementById("loading-screen");
-                const content = document.getElementById("app-content");
-                if (gs.length > 0) {
-                    loadedSuccessfully = true;
-                    clearTimeout(loadingTimeout);
-                    if (loader) loader.style.display = "none";
-                    if (content) content.classList.remove("opacity-0");
-                }
-            }
-            startApp();
-        </script>
-    </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Orange Portable: catálogo de jogos de PSP com busca, categorias, favoritos, recentes e fichas técnicas para PPSSPP.">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Orange Portable">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orange Portable">
+<meta property="og:title" content="Orange Portable - Made By: @085_Teuzinnn">
+<meta property="og:description" content="Catálogo de jogos de PSP em CSO para PPSSPP, com busca, categorias, favoritos e recentes.">
+<meta property="og:url" content="https://085teuzin.github.io/Orange-Portable/">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Orange Portable - Made By: @085_Teuzinnn">
+<meta name="twitter:description" content="Catálogo de jogos de PSP em CSO para PPSSPP, com busca, categorias, favoritos e recentes.">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%20%22Orange%20Portable%22%2C%20%22short_name%22%3A%20%22Orange%22%2C%20%22description%22%3A%20%22Cat%C3%A1logo%20de%20jogos%20de%20PSP%20para%20PPSSPP%22%2C%20%22start_url%22%3A%20%22.%22%2C%20%22scope%22%3A%20%22.%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22background_color%22%3A%20%22%23000000%22%2C%20%22theme_color%22%3A%20%22%23000000%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%2C%253Csvg%2520xmlns%253D%2522http%253A//www.w3.org/2000/svg%2522%2520viewBox%253D%25220%25200%2520100%2520100%2522%253E%253Ctext%2520y%253D%2522.9em%2522%2520font-size%253D%252290%2522%253E%25F0%259F%258D%258A%253C/text%253E%253C/svg%253E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%2C%20%22purpose%22%3A%20%22any%22%7D%5D%7D">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍊</text></svg>">
+<title>Orange Portable - Made By: @085_Teuzinnn</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffA500;outline-offset:2px}
+.hide-scroll{-ms-overflow-style:none;scrollbar-width:none}
+.hide-scroll::-webkit-scrollbar{display:none}
+.modal-open{overflow:hidden}
+.btn-transition{transition:all .3s ease}
+.emoji-fix{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Android Emoji",sans-serif;display:inline-block}
+#loading-screen{position:fixed;inset:0;background:#000;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px}
+.loader{width:48px;height:48px;border:5px solid #111;border-bottom-color:#ffA500;border-radius:50%;display:inline-block;animation:rotation 1s linear infinite;margin:20px 0}
+@keyframes rotation{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.load-title{font-size:36px;font-weight:900;color:#ffA500;letter-spacing:-.05em;font-style:italic;margin:0}
+.load-msg{color:#71717a;letter-spacing:.1em;font-size:14px}
+#toast-container{position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;pointer-events:none;width:max-content;max-width:92vw}
+.toast-item{background:#18181b;border:1px solid #27272a;color:#fff;padding:10px 20px;border-radius:9999px;font-size:12px;font-weight:600;box-shadow:0 10px 15px -3px rgba(0,0,0,.5);opacity:0;transform:translateY(10px);transition:all .2s ease;display:flex;align-items:center;gap:6px}
+.toast-item.show{opacity:1;transform:translateY(0)}
+#app-content{width:100%;display:flex;flex-direction:column;padding:16px;text-align:center;opacity:0;transition:opacity .5s}
+#app-content.ready{opacity:1}
+@media(min-width:768px){#app-content{padding:32px}}
+header{margin-bottom:24px;position:relative;display:flex;flex-direction:column;align-items:center}
+.icon-btn{position:absolute;top:4px;background:#111;border:1px solid #27272a;width:40px;height:40px;border-radius:12px;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .3s ease}
+.icon-btn:hover{border-color:#ffA500}
+.icon-btn:active{transform:scale(.95)}
+#openStats{left:0}
+#audioToggle{right:0}
+h1.main{font-size:36px;font-weight:900;color:#ffA500;letter-spacing:-.05em;font-style:italic;margin:0;line-height:1.1}
+h2.sub{font-size:14px;letter-spacing:.1em;opacity:.5;margin:4px 0 0;font-weight:400}
+.version{display:inline-block;margin-top:8px;padding:2px 8px;background:#18181b;border:1px solid #27272a;color:#ffA500;font-size:11px;font-weight:700;border-radius:6px;text-transform:uppercase;letter-spacing:.1em}
+.searchbar{position:sticky;top:0;z-index:40;background:rgba(0,0,0,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-bottom:16px;text-align:left;display:flex;gap:8px}
+.search-wrap{position:relative;flex-grow:1;display:flex;align-items:center}
+#s{width:100%;background:#111;border:1px solid #27272a;padding:16px;padding-right:48px;border-radius:12px;outline:none;font-size:18px;color:#fff;font-family:inherit}
+#s:focus{border-color:#ffA500}
+#clearSearch{position:absolute;right:16px;color:#71717a;font-size:20px;display:none;line-height:1}
+#clearSearch:hover{color:#fff}
+#openSort{position:relative;background:#111;border:1px solid #27272a;padding:0 16px;border-radius:12px;font-size:20px;transition:all .3s ease;min-width:56px}
+#openSort:hover{border-color:#ffA500}
+#sortBadge{position:absolute;top:-7px;right:-7px;font-size:13px;background:#000;border:1px solid #ffA500;border-radius:9999px;width:22px;height:22px;display:none;align-items:center;justify-content:center;line-height:1}
+#ts{display:flex;gap:8px;overflow-x:auto;padding-bottom:16px;margin-bottom:8px}
+.cat{padding:8px 20px;border-radius:9999px;font-size:12px;white-space:nowrap;cursor:pointer;border:1px solid #27272a;background:#18181b;color:#71717a;transition:all .2s ease}
+.cat:hover{color:#fff;border-color:#ffA500}
+.cat-selected{background-color:#ffA500!important;color:#fff!important;border-color:#ffA500!important;font-weight:700}
+.cat .count{margin-left:4px;font-style:italic;font-weight:700}
+#btn-rnd{width:100%;background:#111;border:1px solid #ffA500;color:#ffA500;padding:16px;border-radius:12px;font-weight:700;margin-bottom:12px;font-style:italic;letter-spacing:.1em;transition:all .15s ease}
+#btn-rnd:hover{background:#1c1206}
+#btn-rnd:active{transform:scale(.95);background:#ffA500;color:#000}
+#ppsspp-card-container{margin-bottom:24px}
+#ppsspp-card-container:empty{margin-bottom:0}
+#dl-ppsspp{width:100%;padding:16px;background:#111;border:1px solid #22c55e;color:#22c55e;border-radius:12px;font-weight:700;font-style:italic;letter-spacing:.1em;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s ease}
+#dl-ppsspp:hover{background:rgba(5,46,22,.3)}
+#results-bar{display:none;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;text-align:left}
+#results-count{color:#a1a1aa;font-size:13px;font-weight:600}
+.results-actions{display:flex;gap:8px}
+.small-icon-btn{width:36px;height:36px;border-radius:10px;background:#111;border:1px solid #27272a;font-size:16px;display:none;align-items:center;justify-content:center;transition:all .2s ease}
+.small-icon-btn:hover{border-color:#ffA500}
+.small-icon-btn:active{transform:scale(.92)}
+#ct{display:grid;grid-template-columns:1fr;gap:12px;flex-grow:1;text-align:left;align-content:start}
+@media(min-width:640px){#ct{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){#ct{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1280px){#ct{grid-template-columns:repeat(4,1fr)}}
+.card{background:rgba(24,24,27,.5);border:1px solid #27272a;padding:16px;border-radius:16px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:all .2s ease}
+.card:hover{border-color:#ffA500;background:rgba(39,39,42,.55)}
+.card-main{overflow:hidden;flex-grow:1;padding-right:8px;min-width:0}
+.card h3{color:#f4f4f5;font-weight:500;margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.tag{font-size:11px;background:#000;color:#d4d4d8;padding:2px 6px;border-radius:4px;border:1px solid #27272a;font-weight:700}
+.tag.size{color:#34d399}
+.tag.cso{background:rgba(88,28,135,.3);color:#d8b4fe;border-color:rgba(107,33,168,.5);text-transform:uppercase;letter-spacing:.05em}
+.card-actions{display:flex;gap:16px;align-items:center;flex-shrink:0}
+.fav-btn,.dl-icon{font-size:20px;line-height:1;transition:transform .15s ease;display:inline-flex}
+.fav-btn:active,.dl-icon:active{transform:scale(.9)}
+#empty-state{display:none;margin:48px 0;text-align:center;color:#71717a}
+#empty-state .big{font-size:36px;margin:0 0 8px}
+#empty-state .t{font-weight:700;font-size:18px;color:#a1a1aa;margin:0}
+#empty-state .d{font-size:12px;margin:4px 0 16px}
+#emptyClear{width:48px;height:48px;border-radius:14px;background:#111;border:1px solid #ffA500;font-size:22px;display:inline-flex;align-items:center;justify-content:center}
+#emptyClear:hover{background:#1c1206}
+#pagination{display:flex;justify-content:center;gap:8px;margin-top:24px;flex-wrap:wrap}
+.page-btn{padding:4px 12px;border-radius:6px;font-weight:700;transition:all .2s ease;background:#18181b;color:#a1a1aa;border:1px solid #27272a}
+.page-btn:hover{color:#fff;border-color:#ffA500}
+.page-btn.current{background:#ffA500;color:#000;font-weight:800;border-color:#ffA500}
+.footer-box{margin-top:48px;padding:24px;background:#09090b;border:1px solid #18181b;border-radius:24px}
+.footer-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.footer-btn{background:#22c55e;padding:16px;border-radius:16px;font-weight:700;color:#fff;font-size:10px;transition:all .3s ease}
+.footer-btn:hover{background:#16a34a}
+@media(min-width:640px){.footer-btn{font-size:12px}}
+footer{margin-top:40px;margin-bottom:80px;color:#71717a;font-size:14px}
+footer p{margin:0}
+footer .credit{font-weight:600;font-style:italic}
+footer .rights{margin-top:8px;opacity:.7}
+#up{position:fixed;bottom:calc(1.5rem + env(safe-area-inset-bottom));right:1.5rem;width:48px;height:48px;border-radius:9999px;display:none;z-index:50;font-size:20px;align-items:center;justify-content:center;background:#18181b;border:1px solid #27272a;box-shadow:0 20px 25px -5px rgba(0,0,0,.5)}
+#up:hover{border-color:#ffA500}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.95);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.high{z-index:70}
+.modal-card{background:#111;border:1px solid #27272a;width:100%;max-width:448px;max-height:75vh;border-radius:24px;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.modal-card.orange{border-color:#ffA500}
+.modal-card.green{border-color:#22c55e;align-items:center;text-align:center;padding:24px}
+.modal-card.pad{padding:24px;overflow-y:auto}
+.modal-close{position:absolute;right:16px;top:16px;z-index:10;width:36px;height:36px;border-radius:9999px;background:#18181b;border:1px solid #27272a;color:#d4d4d8;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-close:hover{border-color:#ffA500;color:#fff}
+.modal-close.static{position:static}
+#mt{font-size:20px;font-weight:700;color:#ffA500;margin:0 0 8px;padding-right:40px;text-align:left}
+#mdMeta{color:#a1a1aa;font-size:13px;font-weight:600;margin:0 0 12px;text-align:left}
+#mdTagsContainer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+#mds{color:#a1a1aa;font-size:12px;line-height:1.625;margin:0 0 16px;text-align:left}
+.modal-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #27272a;margin-top:auto}
+#mcp{font-size:10px;font-weight:900;border:1px solid;padding:2px 8px;border-radius:4px;letter-spacing:-.05em;white-space:nowrap}
+.modal-actions{display:flex;gap:12px;align-items:center}
+.round-action{width:44px;height:44px;border-radius:9999px;background:#18181b;border:1px solid #27272a;font-size:20px;display:inline-flex;align-items:center;justify-content:center;transition:all .15s ease;flex-shrink:0}
+.round-action:hover{border-color:#ffA500}
+.round-action:active{transform:scale(.9)}
+#mdl{display:inline-flex;align-items:center;gap:8px;background:#ffA500;color:#000;font-weight:800;font-size:15px;padding:0 18px;height:44px;border-radius:9999px;white-space:nowrap;transition:all .15s ease}
+#mdl:hover{background:#ffb733}
+#mdl:active{transform:scale(.95)}
+.modal-head{padding:24px;border-bottom:1px solid #27272a;display:flex;justify-content:space-between;align-items:center;background:#111;gap:12px}
+.modal-head h2{font-size:20px;font-weight:700;color:#ffA500;margin:0;text-align:left;display:flex;align-items:center;gap:8px}
+.head-actions{display:flex;align-items:center;gap:12px}
+#genericHeaderAction{font-size:20px;color:#a1a1aa;display:none;width:36px;height:36px;align-items:center;justify-content:center;border-radius:9999px}
+#genericHeaderAction:hover{color:#fff}
+#genericSearchContainer{padding:16px;border-bottom:1px solid #27272a;display:none}
+#genericSearch{width:100%;background:#18181b;border:1px solid #27272a;padding:12px;border-radius:12px;outline:none;color:#fff;font-family:inherit}
+#genericSearch:focus{border-color:#ffA500}
+#genericContent{overflow-y:auto;scroll-behavior:smooth;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.option-item{width:100%;text-align:left;padding:16px;border-radius:16px;border:1px solid #27272a;background:#18181b;color:#fff;font-size:14px;font-weight:500;transition:background-color .15s ease}
+.option-item:hover{border-color:#ffA500}
+.option-item:active{background-color:#ffA500;color:#fff}
+.option-item.selected{background:#ffA500;color:#000;font-weight:700;border-color:#ffA500}
+.tile-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{height:56px;border-radius:16px;border:1px solid #27272a;background:#18181b;font-size:24px;display:flex;align-items:center;justify-content:center;transition:all .15s ease;position:relative}
+.tile:hover{border-color:#ffA500}
+.tile:active{background:#ffA500}
+.tile.selected{background:#ffA500;border-color:#ffA500}
+.stats-scroll{overflow-y:auto;scroll-behavior:smooth;padding:24px;display:flex;flex-direction:column;gap:20px;text-align:left;font-size:14px;color:#d4d4d8}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat-box{background:rgba(24,24,27,.5);border:1px solid #27272a;padding:16px;border-radius:16px}
+.stat-box p{margin:0}
+.stat-label{color:#71717a;font-size:12px;text-transform:uppercase;font-weight:700}
+.stat-value{font-size:24px;font-weight:900;color:#ffA500;margin-top:4px!important}
+.stat-box .row{margin-top:8px}
+.stat-box .row:first-of-type{margin-top:4px}
+.stat-box b{color:#fff;font-weight:700}
+.limit-name{color:#fff;font-weight:500;font-size:12px;background:rgba(0,0,0,.4);padding:8px;border:1px solid #27272a;border-radius:12px;word-break:break-word;display:block;margin-top:4px}
+.cat-row{display:flex;justify-content:space-between;border-bottom:1px solid rgba(39,39,42,.5);padding-bottom:4px;font-size:12px;margin-top:8px}
+.cat-row .n{color:#a1a1aa}
+.cat-row .c{font-weight:700;color:#ffA500}
+#stat-categories-list{max-height:160px;overflow-y:auto;padding-right:4px}
+.pix-title{font-size:24px;font-weight:700;color:#22c55e;margin:0 0 16px}
+.pix-img{width:256px;height:256px;max-width:100%;object-fit:contain;border-radius:16px;border:1px solid #27272a;margin-bottom:24px;background:#fff;padding:8px}
+#btnCopyPix{width:56px;height:56px;border-radius:9999px;background:#22c55e;color:#fff;font-size:24px;display:inline-flex;align-items:center;justify-content:center;transition:all .15s ease}
+#btnCopyPix:hover{background:#16a34a}
+#btnCopyPix:active{transform:scale(.95)}
+#btnCopyPix.copied{background:#15803d}
+.confirm-text{color:#d4d4d8;font-size:15px;line-height:1.6;margin:0 0 24px;text-align:center}
+.confirm-actions{display:flex;gap:16px;justify-content:center}
+.confirm-btn{width:60px;height:60px;border-radius:9999px;font-size:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #27272a;background:#18181b;transition:all .15s ease}
+.confirm-btn.yes{background:#22c55e;border-color:#22c55e}
+.confirm-btn.yes:hover{background:#16a34a}
+.confirm-btn.no:hover{border-color:#ffA500}
+.confirm-btn:active{transform:scale(.92)}
+.reload-btn{margin-top:24px;background:#ffA500;color:#000;padding:12px 32px;border-radius:9999px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:12px}
+.support-link{margin-top:16px;color:#71717a;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+.support-link:hover{color:#ffA500}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="loading-screen">
+<h1 class="load-title">Orange Portable</h1>
+<span id="load-box" class="loader"></span>
+<p id="load-msg" class="load-msg">Carregando...</p>
+</div>
+<div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+<div id="app-content">
+<header>
+<button id="openStats" aria-label="Estatísticas" title="Estatísticas" class="icon-btn">📊</button>
+<button id="audioToggle" aria-label="Mute / Unmute" title="Som ligado/desligado" class="icon-btn">🔊</button>
+<h1 id="main-title" class="main">Orange Portable</h1>
+<h2 id="sub-title" class="sub">Games CSO for PPSSPP</h2>
+<span class="version">v2.8.0</span>
+</header>
+<section class="searchbar">
+<div class="search-wrap">
+<input type="search" id="s" aria-label="Buscar jogo" autocomplete="off" placeholder="🔍 Buscar jogo...">
+<button id="clearSearch" aria-label="Limpar busca" title="Limpar busca">✕</button>
+</div>
+<button id="openSort" aria-label="Filtros e ordenação" title="Filtros e ordenação"><span id="currentSortIcon">🔠</span><span id="sortBadge" aria-hidden="true">🇧🇷</span></button>
+</section>
+<nav id="ts" class="hide-scroll" aria-label="Categorias"></nav>
+<button id="btn-rnd">🎲 ME SURPREENDA!</button>
+<div id="ppsspp-card-container"></div>
+<div id="results-bar">
+<span id="results-count" aria-live="polite"></span>
+<span class="results-actions">
+<button id="clearFiltersBtn" class="small-icon-btn" aria-label="Limpar busca e filtros" title="Limpar busca e filtros">🧹</button>
+<button id="clearFavsBtn" class="small-icon-btn" aria-label="Apagar todos os favoritos" title="Apagar todos os favoritos">🗑️</button>
+</span>
+</div>
+<main id="ct"></main>
+<div id="empty-state">
+<p class="big">🍊</p>
+<p class="t">Não tem nada aqui</p>
+<p class="d">Ajuste a busca ou os filtros.</p>
+<button id="emptyClear" aria-label="Limpar busca e filtros" title="Limpar busca e filtros">🧹</button>
+</div>
+<div id="pagination"></div>
+<section class="footer-box">
+<div class="footer-grid">
+<button id="pix" class="footer-btn">🍊 Orange Pix</button>
+<button id="openSOS" class="footer-btn">🍊 Orange SOS</button>
+</div>
+</section>
+<footer>
+<p class="credit">Made By: @085_Teuzinnn</p>
+<p class="rights">© 2026 - All Rights Reserved</p>
+</footer>
+<button id="up" aria-label="Voltar ao topo" title="Voltar ao topo">☝️</button>
+</div>
+<div id="md" role="dialog" aria-modal="true" aria-label="Detalhes do jogo" class="modal">
+<div id="mdCard" class="modal-card orange pad" tabindex="-1">
+<button type="button" class="modal-close" aria-label="Fechar" title="Fechar">✕</button>
+<h2 id="mt"></h2>
+<p id="mdMeta"></p>
+<div id="mdTagsContainer"></div>
+<p id="mds"></p>
+<div class="modal-foot">
+<span id="mcp"></span>
+<div class="modal-actions">
+<button id="mdShare" aria-label="Compartilhar jogo" title="Compartilhar" class="round-action emoji-fix">🔗</button>
+<button id="mdFav" aria-label="Favoritar" title="Favoritar" class="round-action emoji-fix"></button>
+<a id="mdl" href="#" target="_blank" rel="noopener noreferrer" aria-label="Baixar jogo" title="Baixar">💾</a>
+</div>
+</div>
+</div>
+</div>
+<div id="modalPix" role="dialog" aria-modal="true" aria-label="Orange Pix" class="modal high">
+<div id="pixCard" class="modal-card green" tabindex="-1">
+<button type="button" class="modal-close" aria-label="Fechar" title="Fechar">✕</button>
+<h2 class="pix-title">🍊 Orange Pix</h2>
+<img src="pix.jpg" alt="QR Code Pix" class="pix-img">
+<button id="btnCopyPix" aria-label="Copiar código Pix" title="Copiar código Pix">📋</button>
+</div>
+</div>
+<div id="modalGeneric" role="dialog" aria-modal="true" aria-label="Opções" class="modal high">
+<div id="genericCard" class="modal-card" tabindex="-1">
+<div class="modal-head">
+<h2 id="genericTitle"></h2>
+<div class="head-actions">
+<button id="genericHeaderAction" aria-label="Ação no cabeçalho" title="Limpar"></button>
+<button type="button" class="modal-close static" aria-label="Fechar" title="Fechar">✕</button>
+</div>
+</div>
+<div id="genericSearchContainer">
+<input type="text" id="genericSearch" placeholder="Procurar..." aria-label="Procurar">
+</div>
+<div id="genericContent"></div>
+</div>
+</div>
+<div id="modalStats" role="dialog" aria-modal="true" aria-label="Dados gerais" class="modal high">
+<div id="statsCard" class="modal-card orange" tabindex="-1">
+<div class="modal-head">
+<h2>📊 Dados Gerais</h2>
+<button type="button" class="modal-close static" aria-label="Fechar" title="Fechar">✕</button>
+</div>
+<div class="stats-scroll">
+<div class="stats-grid">
+<div class="stat-box">
+<p class="stat-label">Total de Jogos</p>
+<p id="stat-total-games" class="stat-value">0</p>
+</div>
+<div class="stat-box">
+<p class="stat-label">Tamanho Total</p>
+<p id="stat-total-size" class="stat-value">0 GB</p>
+</div>
+</div>
+<div class="stat-box">
+<p class="stat-label">Resumo do Catálogo</p>
+<p class="row">⚡ Média por jogo: <b id="stat-avg-size">0 MB</b></p>
+<p class="row">🇧🇷 Traduzidos: <b id="stat-ptbr-count">0</b></p>
+<p class="row">❤️ Seus Favoritos: <b id="stat-fav-count">0</b></p>
+</div>
+<div class="stat-box">
+<p class="stat-label">Tamanhos Limite</p>
+<p class="row">📈 Maior:</p>
+<span id="stat-max-game" class="limit-name">...</span>
+<p class="row">📉 Menor:</p>
+<span id="stat-min-game" class="limit-name">...</span>
+</div>
+<div class="stat-box">
+<p class="stat-label">Jogos por Categoria</p>
+<div id="stat-categories-list"></div>
+</div>
+</div>
+</div>
+</div>
+<div id="modalConfirm" role="dialog" aria-modal="true" aria-label="Confirmação" class="modal high">
+<div id="confirmCard" class="modal-card orange pad" tabindex="-1">
+<button type="button" class="modal-close" aria-label="Fechar" title="Fechar">✕</button>
+<h2 id="confirmTitle" class="pix-title" style="color:#ffA500;text-align:center"></h2>
+<p id="confirmText" class="confirm-text"></p>
+<div class="confirm-actions">
+<button id="confirmNo" class="confirm-btn no" aria-label="Cancelar" title="Cancelar">✕</button>
+<button id="confirmYes" class="confirm-btn yes" aria-label="Confirmar" title="Confirmar">✔️</button>
+</div>
+</div>
+</div>
+<script src="database.js?v=2.8.0"></script>
+<script src="infobase.js?v=2.8.0"></script>
+<script>
+const instaUrl = "https://www.instagram.com/085_teuzinnn?igsh=ZGJqaHBoMHliZGNw";
+const pixKey = "00020126580014br.gov.bcb.pix01361cb3b52c-7693-4e44-a5c3-abd2d1fb90b45204000053039865802BR5925MATEUS VINICIUS DO NASCIM6009Sao Paulo62290525REC6AD2B29E60B1C8811552146304FBEE";
+const ppssppStaticData = { name: "PPSSPP", size: "20-80 MB", link: "https://www.ppsspp.org/download/" };
+const ppssppStaticInfo = { description: "O melhor emulador de PSP para todas as plataformas.", release: "01/11/2012", compat: "Perfeito", playtime: "♾️", lang: "🌎" };
+const CATEGORIES = ["🗡️ Ação / Aventura", "🏎️ Corrida", "🏆 Esportes", "🥊 Luta", "🌍 Mundo Aberto / Sandbox", "🎮 Plataforma / Puzzle / Família", "🧙‍♂️ RPG / Ação", "🌾 Simulação / Vida", "🔫 Tiro (TPS/FPS)"];
+const ALIASES = {
+gta: "grand theft auto", nfs: "need for speed", dbz: "dragon ball", db: "dragon ball",
+gow: "god of war", pes: "pro evolution soccer", mk: "mortal kombat", ff: "final fantasy",
+cod: "call of duty", thps: "tony hawk", thug: "tony hawk underground", mgs: "metal gear",
+re: "resident evil", sh: "silent hill", dmc: "devil may cry", kh: "kingdom hearts",
+ac: "assassin creed", pop: "prince of persia", gt: "gran turismo", rr: "ridge racer",
+sf: "street fighter", doa: "dead or alive", sc: "soulcalibur", lbp: "littlebigplanet",
+wwe: "smackdown", svr: "smackdown vs raw", ufc: "ufc undisputed", nba: "nba live",
+fifa: "fifa", jak: "jak and daxter", ratchet: "ratchet and clank", sly: "sly cooper",
+tekken: "tekken", burnout: "burnout", midnight: "midnight club", mc: "midnight club",
+socom: "socom", syphon: "syphon filter", manhunt: "manhunt", bully: "bully",
+crash: "crash bandicoot", spyro: "spyro", sonic: "sonic", mario: "mario",
+naruto: "naruto", bleach: "bleach", one: "one piece", op: "one piece",
+digimon: "digimon", pokemon: "pokemon", yugioh: "yu gi oh", gundam: "gundam",
+patapon: "patapon", locoroco: "loco roco", wipeout: "wipeout", twisted: "twisted metal",
+spiderman: "spider man", spider: "spider man", batman: "batman", xmen: "x men",
+dante: "dante inferno", castlevania: "castlevania", dissidia: "dissidia",
+crisis: "crisis core", tactics: "final fantasy tactics", monster: "monster hunter",
+mh: "monster hunter", phantasy: "phantasy star", valkyria: "valkyria chronicles",
+persona: "persona", p3: "persona 3", disgaea: "disgaea", tacticsogre: "tactics ogre",
+starwars: "star wars", sw: "star wars", lego: "lego", harry: "harry potter",
+hp: "harry potter", lotr: "lord of the rings", sims: "the sims", harvest: "harvest moon",
+hm: "harvest moon", animal: "animal crossing", tomb: "tomb raider", tr: "tomb raider",
+uncharted: "uncharted", resistance: "resistance", killzone: "killzone", kz: "killzone",
+medal: "medal of honor", moh: "medal of honor", battlefield: "battlefield", bf: "battlefield",
+rainbow: "rainbow six", r6: "rainbow six", ghost: "ghost recon", splinter: "splinter cell",
+scell: "splinter cell", hitman: "hitman", driver: "driver", truecrime: "true crime",
+scarface: "scarface", godfather: "godfather", mafia: "mafia", yakuza: "yakuza",
+dynasty: "dynasty warriors", dw: "dynasty warriors", samurai: "samurai warriors",
+warriors: "warriors orochi", fate: "fate", sao: "sword art online",
+hollow: "hollow", ben10: "ben 10", ben: "ben 10", shrek: "shrek",
+toystory: "toy story", cars: "cars", ratatouille: "ratatouille", up: "up",
+avatar: "avatar", ironman: "iron man", hulk: "hulk", thor: "thor",
+wolverine: "wolverine", deadpool: "deadpool", punisher: "punisher", blade: "blade",
+ghostrider: "ghost rider", hellboy: "hellboy", transformers: "transformers",
+gi: "g i joe", pacman: "pac man", bomberman: "bomberman", megaman: "mega man",
+mm: "mega man", rockman: "mega man", street: "street fighter", kof: "king of fighters",
+snk: "snk", guilty: "guilty gear", blazblue: "blazblue", arcana: "arcana heart",
+darkstalkers: "darkstalkers", powerstone: "power stone", rival: "rival schools",
+gradius: "gradius", darius: "darius", rtype: "r type", salamander: "salamander",
+puzzle: "puzzle", lumines: "lumines", tetris: "tetris", bejeweled: "bejeweled",
+worms: "worms", lemmings: "lemmings", exit: "exit", echochrome: "echochrome",
+flow: "flow", flower: "flower", journey: "journey", fez: "fez"
+};
+const gs = (window.gamesData || []).filter(g => g && g.name);
+function storageGet(key, legacyKey) {
+try {
+const value = localStorage.getItem(key);
+if (value !== null) return value;
+return legacyKey ? localStorage.getItem(legacyKey) : null;
+} catch(e) { return null; }
+}
+function storageSet(key, value) {
+try { localStorage.setItem(key, value); return true; } catch(e) { return false; }
+}
+function storageRemove(key, legacyKey) {
+try { localStorage.removeItem(key); if (legacyKey) localStorage.removeItem(legacyKey); } catch(e) {}
+}
+function escapeHtml(value) {
+return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+function normalizeText(value) {
+return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function matchesQuery(name, query) {
+const q = normalizeText(query);
+if (!q) return true;
+const target = normalizeText(name);
+const words = target.split(" ");
+return q.split(" ").every(token => {
+if (target.includes(token)) return true;
+const alias = ALIASES[token];
+if (alias && normalizeText(alias).split(" ").every(w => words.includes(w) || target.includes(w))) return true;
+return Object.keys(ALIASES).some(key => key.startsWith(token) && token.length >= 2 && normalizeText(ALIASES[key]).split(" ").every(w => words.includes(w)));
+});
+}
+async function copyText(text) {
+if (window.AndroidJS?.copiarPix) {
+try { window.AndroidJS.copiarPix(text); return true; } catch(e) {}
+}
+if (navigator.clipboard?.writeText) {
+try { await navigator.clipboard.writeText(text); return true; } catch(e) {}
+}
+const field = document.createElement("textarea");
+field.value = text;
+field.setAttribute("readonly", "");
+field.style.position = "fixed";
+field.style.opacity = "0";
+document.body.appendChild(field);
+field.select();
+let copied = false;
+try { copied = document.execCommand("copy"); } catch(e) {}
+field.remove();
+return copied;
+}
+let fv = new Set();
+try { const s = JSON.parse(storageGet("orangePortable:fav", "fav")); if (Array.isArray(s)) fv = new Set(s.filter(name => gs.some(g => g.name === name))); } catch(e) {}
+let recentGames = [];
+try { const r = JSON.parse(storageGet("orangePortable:recent", "recent")); if (Array.isArray(r)) recentGames = r.filter(name => gs.some(g => g.name === name)); } catch(e) {}
+const SORT_ICONS = { az: "🔠", za: "🔡", sizeAsc: "📉", sizeDesc: "📈" };
+let at = storageGet("orangePortable:category") || "Todos";
+if (at !== "Todos" && at !== "❤️ Favoritos" && !CATEGORIES.includes(at)) at = "Todos";
+let ord = storageGet("orangePortable:sort") || "az";
+if (!SORT_ICONS[ord]) ord = "az";
+let isTranslatedOnly = storageGet("orangePortable:translated") === "true";
+let currentPage = 1;
+const perPage = 20;
+let debounceTimer, currentModalGame = "", loadedSuccessfully = false, lastRandomName = "";
+let isMuted = storageGet("orangePortable:appMuted", "appMuted") === "true";
+const bgAudio = new Audio("music.m4a");
+bgAudio.loop = true;
+bgAudio.volume = 0.05;
+bgAudio.preload = "none";
+const audioToggleBtn = document.getElementById("audioToggle");
+audioToggleBtn.innerText = isMuted ? "🔇" : "🔊";
+document.getElementById("currentSortIcon").innerText = SORT_ICONS[ord];
+function updateSortBadge() {
+document.getElementById("sortBadge").style.display = isTranslatedOnly ? "flex" : "none";
+document.getElementById("openSort").setAttribute("aria-label", isTranslatedOnly ? "Filtros e ordenação, traduzidos ativo" : "Filtros e ordenação");
+}
+updateSortBadge();
+let audioCtx = null;
+function playTapSound() {
+if (isMuted) return;
+try {
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (audioCtx.state === "suspended") audioCtx.resume();
+} catch(e) { return; }
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = "sine";
+osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.05);
+gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start();
+osc.stop(audioCtx.currentTime + 0.05);
+}
+let activeToast = null, toastHideTimer = null, toastRemoveTimer = null, lastToastText = "", lastToastAt = 0;
+function showToast(text, duration = 1800) {
+const container = document.getElementById("toast-container");
+if (!container) return;
+const now = Date.now();
+if (text === lastToastText && now - lastToastAt < 300) return;
+lastToastText = text;
+lastToastAt = now;
+clearTimeout(toastHideTimer);
+clearTimeout(toastRemoveTimer);
+if (!activeToast || !container.contains(activeToast)) {
+container.innerHTML = "";
+activeToast = document.createElement("div");
+activeToast.className = "toast-item";
+container.appendChild(activeToast);
+}
+activeToast.textContent = text;
+activeToast.classList.add("show");
+toastHideTimer = setTimeout(() => {
+if (!activeToast) return;
+activeToast.classList.remove("show");
+toastRemoveTimer = setTimeout(() => {
+if (activeToast) { activeToast.remove(); activeToast = null; lastToastText = ""; }
+}, 200);
+}, duration);
+}
+function addRecentGame(gameName) {
+if (!gameName || gameName === ppssppStaticData.name) return;
+recentGames = recentGames.filter(n => n !== gameName);
+recentGames.unshift(gameName);
+if (recentGames.length > 5) recentGames.pop();
+storageSet("orangePortable:recent", JSON.stringify(recentGames));
+initCategories();
+}
+function tryPlayAudio() {
+if (!isMuted && bgAudio.paused) bgAudio.play().catch(() => {});
+}
+window.addEventListener("click", tryPlayAudio, { once: true });
+window.addEventListener("touchstart", tryPlayAudio, { once: true });
+audioToggleBtn.onclick = (e) => {
+e.stopPropagation();
+isMuted = !isMuted;
+storageSet("orangePortable:appMuted", isMuted ? "true" : "false");
+playTapSound();
+if (isMuted) { bgAudio.pause(); audioToggleBtn.innerText = "🔇"; }
+else { bgAudio.play().catch(() => {}); audioToggleBtn.innerText = "🔊"; }
+};
+function pz(s) {
+if (!s || typeof s !== "string") return 0;
+const n = parseFloat(s.replace(",", "."));
+if (isNaN(n)) return 0;
+return s.toUpperCase().includes("GB") ? n * 1024 : n;
+}
+function formatSize(sizeString) {
+const mb = pz(sizeString);
+if (!mb || String(sizeString).includes("-")) return sizeString || "0MB";
+if (mb >= 1024) return (mb / 1024).toFixed(2).replace(".", ",") + " GB";
+return Math.round(mb) + " MB";
+}
+function formatDate(dateStr) {
+if (!dateStr || dateStr === "-") return "-";
+const parts = dateStr.trim().split(/[\/\-\.]/);
+if (parts.length === 3) {
+let y = parts[2];
+if (y.length === 4) y = y.slice(2);
+return parts[0] + "/" + parts[1] + "/" + y;
+}
+return dateStr.trim();
+}
+function extractFlag(langStr) {
+if (!langStr) return "🇺🇸";
+const match = langStr.match(/([\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF])/);
+if (match) return match[1];
+return langStr.replace(/[🌐🌍🌎🌏]/g, "").trim() || "🇺🇸";
+}
+function languageName(langStr) {
+const flag = extractFlag(langStr);
+if (flag === "🇧🇷") return "🇧🇷 Português";
+if (flag === "🇺🇸") return "🇺🇸 Inglês";
+if (!langStr || /[🌐🌍🌎🌏]/.test(langStr)) return "🌎 Mundial";
+return flag + " Outro idioma";
+}
+function isTranslated(game) {
+const info = window.gamesInfo && window.gamesInfo[game.name];
+return !!(info && info.lang && info.lang.includes("🇧🇷"));
+}
+const MODAL_IDS = ["md", "modalGeneric", "modalStats", "modalPix", "modalConfirm"];
+let modalHistoryPushed = false, lastFocusedElement = null, confirmAction = null;
+function anyModalOpen() {
+return MODAL_IDS.some(id => document.getElementById(id).style.display === "flex");
+}
+function openModal(id) {
+const el = document.getElementById(id);
+if (!el) return;
+if (!anyModalOpen()) {
+lastFocusedElement = document.activeElement;
+if (!modalHistoryPushed) {
+try { history.pushState({ orangeModal: true }, "", window.location.href); modalHistoryPushed = true; } catch(e) {}
+}
+}
+MODAL_IDS.forEach(other => { if (other !== id) document.getElementById(other).style.display = "none"; });
+el.style.display = "flex";
+document.body.classList.add("modal-open");
+const card = el.querySelector(".modal-card");
+if (card) card.focus({ preventScroll: true });
+}
+function hideModals() {
+MODAL_IDS.forEach(id => { document.getElementById(id).style.display = "none"; });
+document.body.classList.remove("modal-open");
+currentModalGame = "";
+confirmAction = null;
+if (lastFocusedElement && document.contains(lastFocusedElement)) lastFocusedElement.focus({ preventScroll: true });
+lastFocusedElement = null;
+}
+function closeAllModals() {
+if (!anyModalOpen()) return;
+if (modalHistoryPushed) {
+modalHistoryPushed = false;
+try { history.back(); return; } catch(e) {}
+}
+hideModals();
+}
+window.addEventListener("popstate", () => {
+if (anyModalOpen()) {
+modalHistoryPushed = false;
+hideModals();
+if (window.location.search.includes("game=")) {
+try { history.replaceState({}, document.title, window.location.pathname); } catch(e) {}
+}
+}
+});
+MODAL_IDS.forEach(id => {
+const modal = document.getElementById(id);
+modal.onclick = (e) => {
+if (e.target === modal) { playTapSound(); closeAllModals(); }
+};
+});
+document.querySelectorAll(".modal-close").forEach(button => {
+button.onclick = () => { playTapSound(); closeAllModals(); };
+});
+function openConfirm(title, text, yesLabel, action) {
+document.getElementById("confirmTitle").innerText = title;
+document.getElementById("confirmText").innerText = text;
+const yes = document.getElementById("confirmYes");
+yes.setAttribute("aria-label", yesLabel);
+yes.title = yesLabel;
+confirmAction = action;
+openModal("modalConfirm");
+}
+document.getElementById("confirmNo").onclick = () => { playTapSound(); closeAllModals(); };
+document.getElementById("confirmYes").onclick = () => {
+playTapSound();
+const action = confirmAction;
+closeAllModals();
+if (action) setTimeout(action, 60);
+};
+function openGeneric(title, items, showSearch = false, headerActionConfig = null, tiles = false) {
+playTapSound();
+const gt = document.getElementById("genericTitle");
+const gc = document.getElementById("genericContent");
+const gsCont = document.getElementById("genericSearchContainer");
+const gsInput = document.getElementById("genericSearch");
+const gHeaderAction = document.getElementById("genericHeaderAction");
+gt.innerText = title;
+gsCont.style.display = showSearch ? "block" : "none";
+if (headerActionConfig) {
+gHeaderAction.style.display = "flex";
+gHeaderAction.innerText = headerActionConfig.icon;
+gHeaderAction.setAttribute("aria-label", headerActionConfig.label || "Limpar");
+gHeaderAction.title = headerActionConfig.label || "Limpar";
+gHeaderAction.onclick = headerActionConfig.action;
+} else {
+gHeaderAction.style.display = "none";
+}
+const renderItems = (filtered) => {
+gc.innerHTML = "";
+const wrap = document.createElement("div");
+if (tiles) wrap.className = "tile-grid";
+else wrap.style.display = "contents";
+filtered.forEach(item => {
+const b = document.createElement("button");
+b.type = "button";
+b.className = tiles ? "tile" + (item.selected ? " selected" : "") : "option-item" + (item.selected ? " selected" : "");
+b.innerText = item.label;
+if (item.title) { b.title = item.title; b.setAttribute("aria-label", item.title); }
+b.setAttribute("aria-pressed", String(!!item.selected));
+b.onclick = () => { playTapSound(); item.action(); };
+wrap.appendChild(b);
+});
+gc.appendChild(wrap);
+};
+if (showSearch) {
+gsInput.value = "";
+gsInput.oninput = (e) => {
+const val = normalizeText(e.target.value);
+renderItems(items.filter(i => normalizeText(i.label).includes(val)));
+};
+}
+renderItems(items);
+openModal("modalGeneric");
+}
+function setSort(type) {
+ord = type;
+storageSet("orangePortable:sort", ord);
+document.getElementById("currentSortIcon").innerText = SORT_ICONS[ord];
+currentPage = 1;
+render();
+closeAllModals();
+}
+document.getElementById("openSort").onclick = () => {
+playTapSound();
+openGeneric("Filtros e Ordenação", [
+{ label: "🔠", title: "Nome de A a Z", selected: ord === "az", action: () => setSort("az") },
+{ label: "🔡", title: "Nome de Z a A", selected: ord === "za", action: () => setSort("za") },
+{ label: "🇧🇷", title: "Só traduzidos", selected: isTranslatedOnly, action: () => {
+isTranslatedOnly = !isTranslatedOnly;
+storageSet("orangePortable:translated", isTranslatedOnly ? "true" : "false");
+updateSortBadge();
+currentPage = 1;
+initCategories();
+render();
+closeAllModals();
+showToast(isTranslatedOnly ? "Só traduzidos 🇧🇷" : "Todos os idiomas 🌎");
+} },
+{ label: "📉", title: "Menor tamanho primeiro", selected: ord === "sizeAsc", action: () => setSort("sizeAsc") },
+{ label: "📈", title: "Maior tamanho primeiro", selected: ord === "sizeDesc", action: () => setSort("sizeDesc") }
+], false, null, true);
+};
+document.getElementById("openSOS").onclick = () => {
+playTapSound();
+openConfirm("🍊 Orange SOS", "Você vai ser levado ao Instagram @085_teuzinnn. Continuar?", "Ir pro Instagram", () => {
+window.open(instaUrl, "_blank", "noopener,noreferrer");
+});
+};
+document.getElementById("pix").onclick = function() {
+playTapSound();
+openModal("modalPix");
+};
+document.getElementById("btnCopyPix").onclick = async function() {
+playTapSound();
+const btn = this;
+const copied = await copyText(pixKey);
+btn.innerText = copied ? "✔️" : "⚠️";
+btn.classList.add("copied");
+showToast(copied ? "Pix copiado 📋" : "Falha ao copiar o Pix");
+setTimeout(() => { btn.innerText = "📋"; btn.classList.remove("copied"); }, 1800);
+};
+document.getElementById("openStats").onclick = function() {
+playTapSound();
+if (!gs.length) return;
+let totalMB = 0;
+let maxGame = { name: "", size: 0, str: "" };
+let minGame = { name: "", size: Infinity, str: "" };
+let ptBrCount = 0;
+const catCounts = {};
+gs.forEach(g => {
+const sizeInMB = pz(g.size);
+totalMB += sizeInMB;
+if (sizeInMB > maxGame.size) maxGame = { name: g.name, size: sizeInMB, str: g.size };
+if (sizeInMB < minGame.size && sizeInMB > 0) minGame = { name: g.name, size: sizeInMB, str: g.size };
+if (g.category) catCounts[g.category] = (catCounts[g.category] || 0) + 1;
+if (isTranslated(g)) ptBrCount++;
+});
+document.getElementById("stat-total-games").innerText = gs.length;
+document.getElementById("stat-total-size").innerText = (totalMB / 1024).toFixed(2).replace(".", ",") + " GB";
+document.getElementById("stat-avg-size").innerText = formatSize(String(Math.round(totalMB / gs.length)) + " MB");
+document.getElementById("stat-ptbr-count").innerText = ptBrCount;
+document.getElementById("stat-fav-count").innerText = [...fv].filter(name => gs.some(g => g.name === name)).length;
+document.getElementById("stat-max-game").innerText = maxGame.name + " (" + formatSize(maxGame.str) + ")";
+document.getElementById("stat-min-game").innerText = minGame.name + " (" + formatSize(minGame.str) + ")";
+const catListContainer = document.getElementById("stat-categories-list");
+catListContainer.innerHTML = "";
+Object.keys(catCounts).sort().forEach(cat => {
+const row = document.createElement("div");
+row.className = "cat-row";
+const catName = document.createElement("span");
+catName.className = "n";
+catName.textContent = cat;
+const catCount = document.createElement("span");
+catCount.className = "c";
+catCount.textContent = catCounts[cat];
+row.append(catName, catCount);
+catListContainer.appendChild(row);
+});
+openModal("modalStats");
+};
+function toggleFav(n) {
+playTapSound();
+if (fv.has(n)) { fv.delete(n); showToast("Removido 💔"); }
+else { fv.add(n); showToast("Favorito ❤️"); }
+storageSet("orangePortable:fav", JSON.stringify([...fv]));
+if (currentModalGame === n) {
+const fBtn = document.getElementById("mdFav");
+if (fBtn) {
+fBtn.innerText = fv.has(n) ? "❤️" : "🤍";
+fBtn.setAttribute("aria-pressed", String(fv.has(n)));
+}
+}
+if (window.location.search.includes("game=")) {
+try { history.replaceState({}, document.title, window.location.pathname); } catch(e) {}
+}
+initCategories();
+render();
+}
+function getFiltered() {
+const q = document.getElementById("s").value;
+let res = gs.filter(g => {
+if (!matchesQuery(g.name, q)) return false;
+if (isTranslatedOnly && !isTranslated(g)) return false;
+if (at === "Todos") return true;
+if (at === "❤️ Favoritos") return fv.has(g.name);
+return g.category === at;
+});
+const mapped = res.map(g => ({ game: g, computedSize: pz(g.size) }));
+const pages = Math.ceil(mapped.length / perPage) || 1;
+if (currentPage > pages) currentPage = 1;
+mapped.sort((a, b) => {
+if (ord === "az") return a.game.name.localeCompare(b.game.name, "pt-BR", { numeric: true });
+if (ord === "za") return b.game.name.localeCompare(a.game.name, "pt-BR", { numeric: true });
+return ord === "sizeAsc" ? a.computedSize - b.computedSize : b.computedSize - a.computedSize;
+});
+return mapped.map(item => item.game);
+}
+function clearSearchAndFilters() {
+playTapSound();
+const input = document.getElementById("s");
+input.value = "";
+document.getElementById("clearSearch").style.display = "none";
+isTranslatedOnly = false;
+storageSet("orangePortable:translated", "false");
+updateSortBadge();
+at = "Todos";
+storageSet("orangePortable:category", at);
+currentPage = 1;
+initCategories();
+render();
+showToast("Filtros limpos 🧹");
+}
+document.getElementById("clearFiltersBtn").onclick = clearSearchAndFilters;
+document.getElementById("emptyClear").onclick = clearSearchAndFilters;
+document.getElementById("clearFavsBtn").onclick = () => {
+playTapSound();
+openConfirm("❤️ Favoritos", "Apagar todos os favoritos?", "Apagar todos os favoritos", () => {
+fv.clear();
+storageSet("orangePortable:fav", "[]");
+at = "Todos";
+storageSet("orangePortable:category", at);
+currentPage = 1;
+initCategories();
+render();
+showToast("Favoritos apagados 🗑️");
+});
+};
+function render() {
+const container = document.getElementById("ppsspp-card-container");
+container.innerHTML = at === "Todos" ? '<button id="dl-ppsspp" type="button">🎮 EMULADOR PPSSPP</button>' : "";
+const dlBtn = document.getElementById("dl-ppsspp");
+if (dlBtn) dlBtn.onclick = () => { playTapSound(); showModal(ppssppStaticData.name, ppssppStaticData.link, ppssppStaticData.size); };
+const data = getFiltered();
+const query = document.getElementById("s").value.trim();
+const hasFilter = !!(query || isTranslatedOnly || at !== "Todos");
+const bar = document.getElementById("results-bar");
+bar.style.display = hasFilter ? "flex" : "none";
+document.getElementById("results-count").innerText = data.length === 1 ? "1 jogo encontrado" : data.length + " jogos encontrados";
+document.getElementById("clearFiltersBtn").style.display = hasFilter ? "flex" : "none";
+document.getElementById("clearFavsBtn").style.display = at === "❤️ Favoritos" && fv.size > 0 ? "flex" : "none";
+const emptyState = document.getElementById("empty-state");
+const ct = document.getElementById("ct");
+ct.innerHTML = "";
+emptyState.style.display = data.length === 0 ? "block" : "none";
+const start = (currentPage - 1) * perPage;
+data.slice(start, start + perPage).forEach(g => {
+const info = (window.gamesInfo && window.gamesInfo[g.name]) || { description: "Sem descrição disponível.", compat: "Boa", lang: "🇺🇸" };
+const card = document.createElement("div");
+card.className = "card";
+card.tabIndex = 0;
+card.setAttribute("role", "button");
+card.setAttribute("aria-label", g.name + ", " + formatSize(g.size));
+const safeName = escapeHtml(g.name || "Jogo sem nome");
+card.innerHTML =
+'<div class="card-main"><h3>' + safeName + '</h3><div class="tags">' +
+'<span class="tag size">' + escapeHtml(formatSize(g.size)) + '</span>' +
+'<span class="tag cso">cso</span>' +
+'<span class="tag">' + escapeHtml(extractFlag(info.lang)) + '</span>' +
+'</div></div>' +
+'<div class="card-actions">' +
+'<button type="button" class="fav-btn emoji-fix" aria-label="Favoritar ' + safeName + '" title="Favoritar" aria-pressed="' + fv.has(g.name) + '">' + (fv.has(g.name) ? "❤️" : "🤍") + '</button>' +
+'<a href="' + escapeHtml(g.link || "#") + '" target="_blank" rel="noopener noreferrer" class="dl-icon" aria-label="Baixar ' + safeName + '" title="Baixar">💾</a>' +
+'</div>';
+card.querySelector(".fav-btn").onclick = (e) => { e.stopPropagation(); toggleFav(g.name); };
+card.querySelector(".dl-icon").onclick = (e) => { e.stopPropagation(); playTapSound(); showToast("Download começando 💾"); };
+card.onclick = () => { playTapSound(); addRecentGame(g.name); showModal(g.name, g.link, g.size); };
+card.onkeydown = (e) => {
+if (e.key === "Enter" || e.key === " ") {
+e.preventDefault();
+playTapSound();
+addRecentGame(g.name);
+showModal(g.name, g.link, g.size);
+}
+};
+ct.appendChild(card);
+});
+renderPagination(data.length);
+}
+function renderPagination(total) {
+const p = document.getElementById("pagination");
+p.innerHTML = "";
+const pages = Math.ceil(total / perPage);
+if (pages <= 1) return;
+for (let i = 1; i <= pages; i++) {
+const b = document.createElement("button");
+b.type = "button";
+b.innerText = i;
+b.className = "page-btn" + (i === currentPage ? " current" : "");
+b.setAttribute("aria-label", "Página " + i);
+if (i === currentPage) b.setAttribute("aria-current", "page");
+b.onclick = () => { playTapSound(); currentPage = i; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+p.appendChild(b);
+}
+}
+function showModal(n, l, sizeString) {
+currentModalGame = n;
+const game = gs.find(g => g.name === n);
+const info = (n === ppssppStaticData.name) ? ppssppStaticInfo : (window.gamesInfo?.[n] || { description: "Sem descrição disponível.", release: "-", compat: "Boa", playtime: "-", lang: "🇺🇸" });
+document.getElementById("mt").innerText = n;
+const category = game && game.category ? game.category : "🎮 Emulador";
+document.getElementById("mdMeta").innerText = category + " · " + languageName(info.lang);
+document.getElementById("mds").innerText = info.description || "...";
+const currentSize = sizeString || (n === ppssppStaticData.name ? ppssppStaticData.size : "0MB");
+const mdl = document.getElementById("mdl");
+mdl.style.display = "inline-flex";
+mdl.href = l || "#";
+mdl.innerHTML = "💾 " + escapeHtml(formatSize(currentSize));
+mdl.setAttribute("aria-label", "Baixar " + n + ", " + formatSize(currentSize));
+mdl.title = "Baixar " + n;
+mdl.onclick = () => { playTapSound(); showToast("Download começando 💾"); };
+const mdShare = document.getElementById("mdShare");
+mdShare.onclick = async () => {
+playTapSound();
+const shareUrl = window.location.origin + window.location.pathname + "?game=" + encodeURIComponent(n);
+if (navigator.share) {
+try { await navigator.share({ title: n, text: n, url: shareUrl }); return; } catch(e) {
+if (e && e.name === "AbortError") return;
+}
+}
+const copied = await copyText(shareUrl);
+showToast(copied ? "Link copiado 🔗" : "Falha ao copiar o link");
+};
+const mdTagsContainer = document.getElementById("mdTagsContainer");
+let tagsHtml = '<span class="tag size">' + escapeHtml(formatSize(currentSize)) + '</span>';
+if (n !== ppssppStaticData.name && game) tagsHtml += '<span class="tag cso">cso</span>';
+tagsHtml += '<span class="tag">⏳ ' + escapeHtml(info.playtime || "-") + '</span>' +
+'<span class="tag">📅 ' + escapeHtml(formatDate(info.release)) + '</span>' +
+'<span class="tag">' + escapeHtml(extractFlag(info.lang)) + '</span>';
+mdTagsContainer.innerHTML = tagsHtml;
+const mdFav = document.getElementById("mdFav");
+mdFav.style.display = n === ppssppStaticData.name ? "none" : "inline-flex";
+mdFav.innerText = fv.has(n) ? "❤️" : "🤍";
+mdFav.setAttribute("aria-pressed", String(fv.has(n)));
+mdFav.onclick = () => toggleFav(n);
+const mcp = document.getElementById("mcp");
+mcp.innerText = info.compat || "Boa";
+mcp.style.color = info.compat === "Perfeito" ? "#22c55e" : "#ffA500";
+mcp.style.borderColor = info.compat === "Perfeito" ? "#22c55e" : "#ffA500";
+openModal("md");
+}
+const searchInput = document.getElementById("s");
+const clearSearchBtn = document.getElementById("clearSearch");
+searchInput.oninput = () => {
+clearSearchBtn.style.display = searchInput.value.length > 0 ? "block" : "none";
+clearTimeout(debounceTimer);
+debounceTimer = setTimeout(() => { currentPage = 1; render(); }, 300);
+};
+clearSearchBtn.onclick = () => {
+playTapSound();
+searchInput.value = "";
+clearSearchBtn.style.display = "none";
+currentPage = 1;
+render();
+searchInput.focus();
+};
+document.getElementById("btn-rnd").onclick = () => {
+playTapSound();
+const poolAll = isTranslatedOnly ? gs.filter(isTranslated) : gs;
+if (!poolAll.length) { showToast("Nenhum jogo neste filtro 🍊"); return; }
+const pool = poolAll.length > 1 ? poolAll.filter(g => g.name !== lastRandomName) : poolAll;
+const r = pool[Math.floor(Math.random() * pool.length)];
+lastRandomName = r.name;
+addRecentGame(r.name);
+showModal(r.name, r.link, r.size);
+};
+window.addEventListener("scroll", () => {
+const up = document.getElementById("up");
+if (up) up.style.display = window.scrollY > 300 ? "flex" : "none";
+}, { passive: true });
+document.getElementById("up").onclick = () => {
+playTapSound();
+window.scrollTo({ top: 0, behavior: "smooth" });
+};
+function initCategories() {
+const t = document.getElementById("ts");
+const filteredGs = isTranslatedOnly ? gs.filter(isTranslated) : gs;
+const counts = {};
+filteredGs.forEach(g => { if (g.category) counts[g.category] = (counts[g.category] || 0) + 1; });
+if (at === "❤️ Favoritos" && ![...fv].some(name => gs.some(g => g.name === name))) at = "Todos";
+if (at !== "Todos" && at !== "❤️ Favoritos" && !counts[at] && gs.length) at = "Todos";
+let list = [{ n: "Todos", c: filteredGs.length }];
+const favCount = [...fv].filter(name => gs.some(g => g.name === name) && (!isTranslatedOnly || isTranslated({ name }))).length;
+if (favCount > 0) list.push({ n: "❤️ Favoritos", c: favCount });
+const validRecent = recentGames.filter(name => gs.some(g => g.name === name) && (!isTranslatedOnly || isTranslated({ name })));
+if (validRecent.length > 0) list.push({ n: "⏰", c: validRecent.length });
+CATEGORIES.forEach(c => { if (counts[c]) list.push({ n: c, c: counts[c] }); });
+t.innerHTML = "";
+list.forEach(item => {
+const e = document.createElement("button");
+e.type = "button";
+const isSelected = item.n === at;
+e.setAttribute("aria-pressed", String(isSelected));
+e.className = "cat" + (isSelected ? " cat-selected" : "");
+e.innerHTML = (item.n === "⏰" ? "⏰ Recentes" : escapeHtml(item.n)) + ' <span class="count">(' + item.c + ')</span>';
+e.onclick = () => {
+playTapSound();
+if (item.n === "⏰") {
+const validR = recentGames.filter(name => gs.some(g => g.name === name) && (!isTranslatedOnly || isTranslated({ name })));
+if (validR.length > 0) {
+openGeneric("⏰ Recentes", validR.map(gameName => {
+const gObj = gs.find(x => x.name === gameName);
+return {
+label: gameName,
+action: () => {
+addRecentGame(gameName);
+showModal(gameName, gObj ? gObj.link : "", gObj ? gObj.size : "");
+}
+};
+}), false, {
+icon: "🗑️",
+label: "Apagar recentes",
+action: () => {
+playTapSound();
+recentGames = [];
+storageRemove("orangePortable:recent", "recent");
+closeAllModals();
+initCategories();
+render();
+showToast("Recentes apagados 🗑️");
+}
+});
+}
+return;
+}
+at = item.n;
+storageSet("orangePortable:category", at);
+currentPage = 1;
+initCategories();
+render();
+};
+t.appendChild(e);
+});
+}
+const tsElement = document.getElementById("ts");
+tsElement.addEventListener("wheel", (e) => {
+if (e.deltaY !== 0) {
+e.preventDefault();
+tsElement.scrollLeft += e.deltaY;
+}
+}, { passive: false });
+function visibleFocusables(scope) {
+return [...scope.querySelectorAll('button, a[href], input, [tabindex="0"]')].filter(el => {
+if (el.disabled || el.tabIndex < 0) return false;
+const rect = el.getBoundingClientRect();
+const style = window.getComputedStyle(el);
+return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+});
+}
+function moveFocus(direction) {
+const open = MODAL_IDS.map(id => document.getElementById(id)).find(el => el.style.display === "flex");
+const scope = open || document;
+const items = visibleFocusables(scope);
+if (!items.length) return;
+const current = document.activeElement;
+const index = items.indexOf(current);
+if (index === -1) { items[0].focus(); return; }
+const cur = current.getBoundingClientRect();
+const cx = cur.left + cur.width / 2;
+const cy = cur.top + cur.height / 2;
+let best = null, bestScore = Infinity;
+items.forEach((el, i) => {
+if (i === index) return;
+const r = el.getBoundingClientRect();
+const x = r.left + r.width / 2;
+const y = r.top + r.height / 2;
+const dx = x - cx;
+const dy = y - cy;
+let primary, secondary;
+if (direction === "right") { if (dx <= 4) return; primary = dx; secondary = Math.abs(dy); }
+else if (direction === "left") { if (dx >= -4) return; primary = -dx; secondary = Math.abs(dy); }
+else if (direction === "down") { if (dy <= 4) return; primary = dy; secondary = Math.abs(dx); }
+else { if (dy >= -4) return; primary = -dy; secondary = Math.abs(dx); }
+const score = primary + secondary * 2.5;
+if (score < bestScore) { bestScore = score; best = el; }
+});
+if (best) {
+best.focus({ preventScroll: false });
+best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+} else if (open) {
+const wrap = direction === "right" || direction === "down" ? items[0] : items[items.length - 1];
+wrap.focus();
+}
+}
+window.addEventListener("keydown", (e) => {
+const target = e.target;
+const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+if (e.key === "Escape") {
+if (anyModalOpen()) { e.preventDefault(); closeAllModals(); }
+return;
+}
+if (e.key === "/" && !typing && !anyModalOpen()) {
+e.preventDefault();
+searchInput.focus();
+searchInput.select();
+return;
+}
+if (typing) {
+if (e.key === "ArrowDown") { e.preventDefault(); moveFocus("down"); }
+else if (e.key === "ArrowUp") { e.preventDefault(); moveFocus("up"); }
+return;
+}
+const directions = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+if (directions[e.key]) {
+e.preventDefault();
+moveFocus(directions[e.key]);
+return;
+}
+if (e.key === "Tab" && anyModalOpen()) {
+const open = MODAL_IDS.map(id => document.getElementById(id)).find(el => el.style.display === "flex");
+const items = visibleFocusables(open);
+if (!items.length) return;
+const index = items.indexOf(document.activeElement);
+e.preventDefault();
+if (e.shiftKey) items[index <= 0 ? items.length - 1 : index - 1].focus();
+else items[index === -1 || index === items.length - 1 ? 0 : index + 1].focus();
+}
+});
+let appStarted = false;
+const loadingTimeout = setTimeout(() => {
+if (loadedSuccessfully) return;
+const loader = document.getElementById("loading-screen");
+const content = document.getElementById("app-content");
+if (content) content.classList.add("ready");
+if (!loader) return;
+loader.innerHTML =
+'<h2 class="load-title" style="color:#ef4444;font-size:24px">Erro de Conexão</h2>' +
+'<p class="load-msg" style="margin-top:16px;padding:0 32px">Falha ao carregar o catálogo.</p>' +
+'<button type="button" id="reloadApp" class="reload-btn" aria-label="Recarregar" title="Recarregar">🔄</button>' +
+'<a href="' + instaUrl + '" target="_blank" rel="noopener noreferrer" class="support-link">Suporte</a>';
+const reloadButton = document.getElementById("reloadApp");
+if (reloadButton) reloadButton.onclick = () => window.location.reload();
+}, 5000);
+function startApp() {
+if (appStarted) return;
+appStarted = true;
+initCategories();
+render();
+const urlParams = new URLSearchParams(window.location.search);
+const gameFromUrl = urlParams.get("game");
+if (gameFromUrl === ppssppStaticData.name) {
+showModal(ppssppStaticData.name, ppssppStaticData.link, ppssppStaticData.size);
+} else if (gameFromUrl) {
+const foundGame = gs.find(g => g.name === gameFromUrl);
+if (foundGame) {
+addRecentGame(foundGame.name);
+showModal(foundGame.name, foundGame.link, foundGame.size);
+} else if (gs.length) {
+showToast("Jogo não encontrado 🍊");
+}
+}
+const loader = document.getElementById("loading-screen");
+const content = document.getElementById("app-content");
+if (gs.length > 0) {
+loadedSuccessfully = true;
+clearTimeout(loadingTimeout);
+if (loader) loader.style.display = "none";
+if (content) content.classList.add("ready");
+}
+}
+startApp();
+</script>
+</body>
 </html>
